@@ -1,0 +1,15 @@
+[project]
+name = "hx-214"
+version = "0.1.0"
+requires-python = ">=3.14,<3.15"
+dependencies = ["cadquery-ocp-novtk==8.0.1.1.0", "numpy==2.5.5", "scipy==1.18.1"]
+
+[dependency-groups]
+dev = ["cadquery-ocp-stubs==8.0.1.1.0"]
+
+[tool.pyright]
+venvPath = "."
+venv = ".venv"
+
+[tool.ruff]
+line-length = 88
