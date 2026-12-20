@@ -47,7 +47,7 @@ DEFAULTS = {
     "hole_z0": 3.5,  # perimeter bolt hole bottom
     "hole_h": 12,  # perimeter bolt hole height
     "guide_boss_d": 9,  # guide and spring boss diameter
-    "insert_z0": 6.2,  # guide insert bore bottom
+    "insert_z0": 5.8,  # F4: 0.6 mm bottom margin for ISO 7046 M3x8 screw (tip Z=6.4)
     "spring_insert_z0": 7.5,  # spring insert bore bottom
     "insert_h": 6.5,  # insert bore height
     "foot_x": 174,  # foot pocket centre offset from X=0
@@ -57,7 +57,7 @@ DEFAULTS = {
     "foot_ys": [48, 266],  # foot pocket centres along Y, front then rear
     "seat_len": 46,  # guide seat cut length across X
     "seat_w": 30,  # guide seat cut width across Y
-    "seat_h": 6.1,  # guide seat cut height
+    "seat_h": 5.5,  # F4: bottom Z=14.5+0.45-2.75=12.20 matches guide boss top
     "seat_lip": 0.45,  # guide seat cut top above the rim
     "cam_len": 29,  # cam arm travel cut length across X
     "cam_w": 25,  # cam arm travel cut width across Y
@@ -77,6 +77,8 @@ DEFAULTS = {
     "exit_cx": 90,  # rear rail exit cut centre offset from X=0
     "exit_lip": 0.5,  # rear rail exit cut top above the rim
     "detent_h": 3,  # detent bore height
+    "plunger_boss_d": 6.6,  # Ø6.6 boss clears MGN9C (177.0) and MGN12 (185.5)
+    "plunger_boss_h": 12.8,  # Z = 7.0..19.8 (0.2 mm below P1 underside 20.0)
 }
 
 # p['bosses'] order: front, mid-1, mid-2, rear, each left then right (E11 27-34).
@@ -115,26 +117,35 @@ def _outline(p, sign):
 
 
 def _detents(p, sign, side, body):
-    """E11 389/390/392 and 402/403/405: detent magnet drills and seats."""
-    out = []
-    for key, label in zip(DETENT_YS, DETENT_NAMES):
-        y = p[key]
-        out.append(
-            cmd(
-                "solid.cylinder",
-                name=f"{side} {label}",
-                base=[
-                    _s(sign, "base.detent_x"),
-                    y,
-                    "base.base_z + base.floor_t - base.detent_depth",
-                ],
-                diameter="base.detent_d",
-                height="base.detent_h",
-                operation="cut",
-                participants=[body],
-            )
-        )
-    return out
+    """F7: integral M5 ball-spring plunger boss at (detent_x, detent_fixed_y)."""
+    return [
+        cmd(
+            "solid.cylinder",
+            name=f"{side} plunger boss",
+            base=[
+                _s(sign, "base.detent_x"),
+                p["detent_fixed_y"],
+                "base.base_z + base.floor_t",
+            ],
+            diameter="base.plunger_boss_d",
+            height="base.plunger_boss_h",
+            operation="join",
+            participants=[body],
+        ),
+        cmd(
+            "solid.cylinder",
+            name=f"{side} plunger tap",
+            base=[
+                _s(sign, "base.detent_x"),
+                p["detent_fixed_y"],
+                "base.base_z + base.floor_t + base.plunger_boss_h - base.detent_depth",
+            ],
+            diameter="base.detent_d",
+            height="base.detent_depth + 0.2 mm",
+            operation="cut",
+            participants=[body],
+        ),
+    ]
 
 
 def _deployment_cuts(p, sign, side, body):
@@ -583,6 +594,24 @@ def _half(p, sign, tools):
         )
     commands += _deployment_cuts(p, sign, side, body)
     commands += _detents(p, sign, side, body)
+    # F3: underside ISO 10642 M3 countersinks for the 4 subframe floor bolts
+    for i in (1, 2):
+        commands.append(
+            cmd(
+                "solid.cone",
+                name=f"Subframe bolt csk {side}{i}",
+                base=[
+                    sign * p["subframe_bolt_x"],
+                    p[f"subframe_bolt_y{i}"],
+                    "base.base_z",
+                ],
+                diameter="6.8 mm",
+                top_diameter="base.bolt_clearance",
+                height="1.86 mm",
+                operation="cut",
+                participants=[body],
+            )
+        )
     stem = side.lower()
     commands += [
         cmd(
@@ -622,8 +651,23 @@ def _half(p, sign, tools):
 
 
 def build(p, out):
-    """Return the two production halves; the liner/draft tools are generated
-    into `out` as STEP files and only appear inside the halves' import steps."""
+    """Return lower halves plus F6 EPDM rubber feet seated on desk Z=0."""
     out = Path(out)
     tools = _tools(p, out)
-    return {"lower_rl": _half(p, -1, tools), "lower_rr": _half(p, 1, tools)}
+    parts = {"lower_rl": _half(p, -1, tools), "lower_rr": _half(p, 1, tools)}
+    foot_top = p["base_z"] + DEFAULTS["foot_t"]
+    for side, sign in (("l", -1), ("r", 1)):
+        for pos, y in (("f", DEFAULTS["foot_ys"][0]), ("r", DEFAULTS["foot_ys"][1])):
+            bname = f"Rubber-Foot-{pos.upper()}{side.upper()}"
+            parts[f"rubber_foot_{pos}{side}"] = [
+                cmd(
+                    "solid.box",
+                    name=bname,
+                    body_name=bname,
+                    center=[sign * DEFAULTS["foot_x"], y, foot_top / 2.0],
+                    length=DEFAULTS["foot_len"],
+                    width=DEFAULTS["foot_w"],
+                    height=foot_top,
+                )
+            ]
+    return parts

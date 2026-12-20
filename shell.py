@@ -104,6 +104,8 @@ DEFAULTS = {
     "recess_x_r": (-79.1, 78.1),
     "recess_y": (-48.0, 51.25),
     "recess_z": (-4.8, -0.2),
+    # F9: local cluster-plate relief in UHK-L local frame (tracks deck_pitch).
+    "cluster_relief_l": (70.0, 115.0, -60.0, -14.5, 6.8, 9.8),
     # Parting-line reveal ring (exact e10_build values).
     "reveal_z0": 14.45,
     "reveal_z1": 15.40,
@@ -783,7 +785,13 @@ def _recess_cut(deck, side: str, frame: np.ndarray, p):
         _pitch_matrix(float(p["deck_pitch"]), float(p["pitch_y"]), float(p["pitch_z"]))
         @ frame
     )
-    return _cut(deck, _xf(tool, m))
+    deck = _cut(deck, _xf(tool, m))
+    if side == "L":
+        cx0, cx1, cy0, cy1, cz0, cz1 = _prm(p, "cluster_relief_l")
+        shift_m = np.eye(4)
+        shift_m[:3, 3] = [0.0, float(p["key_shift"]), -float(p["key_sink"])]
+        deck = _cut(deck, _xf(_box(cx0, cy0, cz0, cx1, cy1, cz1), m @ shift_m))
+    return deck
 
 
 def _reveal_cutter(side: str, width: float, depth: float, plan_r: float, p):

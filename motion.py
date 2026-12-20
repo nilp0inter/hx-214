@@ -75,13 +75,32 @@ def handle(chassis, p):
         )
     ops.append(
         cmd(
+            "joint.rigid_group",
+            occurrences=[
+                grip,
+                "hb101_pivot_pin_l:1",
+                "hb101_pivot_pin_r:1",
+                "hb101_pivot_eclip_l:1",
+                "hb101_pivot_eclip_r:1",
+            ],
+        )
+    )
+    for side in ("l", "r"):
+        ops.append(
+            cmd(
+                "joint.rigid_group",
+                occurrences=[f"hb101_arm_{side}:1", f"hb101_cam_eclip_{side}:1"],
+            )
+        )
+    ops.append(
+        cmd(
             "motion.study",
             name="Handle",
             steps=40,
             keys=[
                 {
                     "joint": "Handle_Slide",
-                    "points": [[0, 0], [20, f["stroke"] - 1], [40, 0]],
+                    "points": [[0, 0], [20, f["stroke"]], [40, 0]],
                 }
             ],
         )
@@ -124,7 +143,9 @@ def mechanism(parts, p):
     groups = {**deployment.GROUPS, "duo_base": 4, "duo_lid": 5}
     members = defaultdict(list)
     for part in parts:
-        if part.stem == "hb101_handle" or part.stem.startswith("hb101_arm_"):
+        if part.stem.startswith(
+            ("hb101_handle", "hb101_arm_", "hb101_cam_eclip_", "hb101_pivot_")
+        ):
             continue
         members[groups.get(part.stem, 0)].append(part.stem + ":1")
     commands = [

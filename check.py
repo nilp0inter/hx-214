@@ -22,17 +22,37 @@ MECHANICAL_BODIES = [
     "Subframe",
     "HB101_Guide_Plate_L",
     "HB101_Guide_Plate_R",
+    "HB101_Guide_Screw_L_0",
+    "HB101_Guide_Screw_L_1",
+    "HB101_Guide_Screw_R_0",
+    "HB101_Guide_Screw_R_1",
     "HB101_Arm_L",
     "HB101_Arm_R",
+    "HB101_Cam_Eclip_L",
+    "HB101_Cam_Eclip_R",
+    "HB101_Pivot_Pin_L",
+    "HB101_Pivot_Pin_R",
+    "HB101_Pivot_Eclip_L",
+    "HB101_Pivot_Eclip_R",
     "HB101_Handle_Grip",
     "Lower_RL",
     "Lower_RR",
+    "Rubber-Foot-FL",
+    "Rubber-Foot-FR",
+    "Rubber-Foot-RL",
+    "Rubber-Foot-RR",
     "P1-Carrier-Plate-L",
     "P1-Carrier-Plate-R",
     "P2-Twin-Link",
     "Pivot-Lug-L",
     "Pivot-Lug-R",
     "Pull-Beam",
+    "Beam-Screw-L-in",
+    "Beam-Screw-L-out",
+    "Beam-Screw-R-in",
+    "Beam-Screw-R-out",
+    "Stabilizer-Foot-L",
+    "Stabilizer-Foot-R",
     "MGN12H-Carriage-L",
     "MGN12-Rail-280-L",
     "MGN9-Rail-240-L",
@@ -45,8 +65,23 @@ MECHANICAL_BODIES = [
     "Contact envelope",
     "OEM hinge leaf L",
     "OEM hinge leaf R",
-    "OEM hinge bracket L",
-    "OEM hinge bracket R",
+    "Laptop-Cradle",
+    "Hinge-Pin-L",
+    "Hinge-Pin-R",
+    "Hinge-Eclip-L",
+    "Hinge-Eclip-R",
+    "Hinge-Screw-L-inner",
+    "Hinge-Screw-L-outer",
+    "Hinge-Screw-R-inner",
+    "Hinge-Screw-R-outer",
+    "Lug-Screw-L-in-front",
+    "Lug-Screw-L-in-rear",
+    "Lug-Screw-L-out-front",
+    "Lug-Screw-L-out-rear",
+    "Lug-Screw-R-in-front",
+    "Lug-Screw-R-in-rear",
+    "Lug-Screw-R-out-front",
+    "Lug-Screw-R-out-rear",
     "Duo base",
     "Duo lid",
 ]
@@ -65,8 +100,7 @@ STRICT_ZERO: dict[str, set[tuple[str, str]]] = {
     "static_stowed": {
         ("OEM hinge leaf L", "P2-Twin-Link"),
         ("OEM hinge leaf R", "P2-Twin-Link"),
-        ("OEM hinge bracket L", "P2-Twin-Link"),
-        ("OEM hinge bracket R", "P2-Twin-Link"),
+        ("Laptop-Cradle", "P2-Twin-Link"),
         ("Duo base", "P2-Twin-Link"),
         ("Duo lid", "P2-Twin-Link"),
         ("P2-Twin-Link", "Pull-Beam"),
@@ -84,8 +118,7 @@ STRICT_ZERO: dict[str, set[tuple[str, str]]] = {
     "static_deployed": {
         ("OEM hinge leaf L", "P2-Twin-Link"),
         ("OEM hinge leaf R", "P2-Twin-Link"),
-        ("OEM hinge bracket L", "P2-Twin-Link"),
-        ("OEM hinge bracket R", "P2-Twin-Link"),
+        ("Laptop-Cradle", "P2-Twin-Link"),
         ("Duo base", "P2-Twin-Link"),
         ("Duo lid", "P2-Twin-Link"),
         ("P2-Twin-Link", "Pull-Beam"),
@@ -95,8 +128,7 @@ STRICT_ZERO: dict[str, set[tuple[str, str]]] = {
     "motion_deploy_link": {
         ("oem_leaf_l:1", "p2_twin_link:1"),
         ("oem_leaf_r:1", "p2_twin_link:1"),
-        ("oem_bracket_l:1", "p2_twin_link:1"),
-        ("oem_bracket_r:1", "p2_twin_link:1"),
+        ("laptop_cradle:1", "p2_twin_link:1"),
         ("duo_base:1", "p2_twin_link:1"),
         ("duo_lid:1", "p2_twin_link:1"),
         ("p2_twin_link:1", "pull_beam:1"),
@@ -110,6 +142,7 @@ STRICT_ZERO: dict[str, set[tuple[str, str]]] = {
 STRICT_EMPTY_CHECKS = {
     "static_stowed",
     "static_deployed",
+    "static_deck_plates",
     "motion_deploy_link",
     "motion_deploy_beam",
     "motion_deploy_shuttle",
@@ -169,6 +202,30 @@ def extract_motion(name: str, result: dict[str, Any]) -> dict[str, float]:
     return out
 
 
+def extract_deck_plates(name: str, result: dict[str, Any]) -> dict[str, float]:
+    """Filter plate interference hits against deck_l/deck_r by component name."""
+    if result.get("budget_exceeded") or result.get("truncated"):
+        raise RuntimeError(f"{name}: static interference check truncated or timed out")
+    unchecked = result.get("unchecked") or []
+    if unchecked:
+        raise RuntimeError(f"{name}: {len(unchecked)} unchecked pairs: {unchecked[:3]}")
+    out: dict[str, float] = {}
+    for item in result.get("interferences", []):
+        comps = {
+            item.get("a_part", {}).get("component"),
+            item.get("b_part", {}).get("component"),
+        }
+        if comps & {"deck_l", "deck_r"}:
+            a_lbl = item.get("a_part", {}).get("component") or item["a"]
+            b_lbl = item.get("b_part", {}).get("component") or item["b"]
+            if a_lbl in ("uhk_l", "uhk_r"):
+                a_lbl = item["a"]
+            if b_lbl in ("uhk_l", "uhk_r"):
+                b_lbl = item["b"]
+            out[pair_key(a_lbl, b_lbl)] = round(float(item["volume_mm3"]), 3)
+    return out
+
+
 def measure_all() -> dict[str, dict[str, float]]:
     stowed_results = run_cli(
         STOWED_DESIGN,
@@ -190,8 +247,11 @@ def measure_all() -> dict[str, dict[str, float]]:
                     "against": [
                         "oem_leaf_l:1",
                         "oem_leaf_r:1",
-                        "oem_bracket_l:1",
-                        "oem_bracket_r:1",
+                        "laptop_cradle:1",
+                        "hinge_pin_l:1",
+                        "hinge_pin_r:1",
+                        "hinge_eclip_l:1",
+                        "hinge_eclip_r:1",
                         "duo_base:1",
                         "duo_lid:1",
                         "pull_beam:1",
@@ -206,8 +266,17 @@ def measure_all() -> dict[str, dict[str, float]]:
                 "command": "motion.interference",
                 "params": {
                     "study": "Deploy",
-                    "occurrences": ["pull_beam:1"],
-                    "against": ["duo_base:1", "duo_lid:1"],
+                    "occurrences": [
+                        "pull_beam:1",
+                        "stabilizer_foot_l:1",
+                        "stabilizer_foot_r:1",
+                    ],
+                    "against": [
+                        "duo_base:1",
+                        "duo_lid:1",
+                        "lower_rl:1",
+                        "lower_rr:1",
+                    ],
                     "samples": 100,
                     "budget_s": 30,
                 },
@@ -222,6 +291,18 @@ def measure_all() -> dict[str, dict[str, float]]:
                         "mgn9c_carriage_r:1",
                         "pivot_lug_l:1",
                         "pivot_lug_r:1",
+                        "lug_screw_l_in_front:1",
+                        "lug_screw_l_in_rear:1",
+                        "lug_screw_l_out_front:1",
+                        "lug_screw_l_out_rear:1",
+                        "lug_screw_r_in_front:1",
+                        "lug_screw_r_in_rear:1",
+                        "lug_screw_r_out_front:1",
+                        "lug_screw_r_out_rear:1",
+                        "hinge_screw_l_inner:1",
+                        "hinge_screw_l_outer:1",
+                        "hinge_screw_r_inner:1",
+                        "hinge_screw_r_outer:1",
                     ],
                     "samples": 40,
                     "budget_s": 60,
@@ -236,11 +317,21 @@ def measure_all() -> dict[str, dict[str, float]]:
                         "lower_rr:1",
                         "hb101_guide_plate_l:1",
                         "hb101_guide_plate_r:1",
+                        "hb101_guide_screw_l_0:1",
+                        "hb101_guide_screw_l_1:1",
+                        "hb101_guide_screw_r_0:1",
+                        "hb101_guide_screw_r_1:1",
                     ],
                     "against": [
                         "hb101_handle:1",
                         "hb101_arm_l:1",
                         "hb101_arm_r:1",
+                        "hb101_cam_eclip_l:1",
+                        "hb101_cam_eclip_r:1",
+                        "hb101_pivot_pin_l:1",
+                        "hb101_pivot_pin_r:1",
+                        "hb101_pivot_eclip_l:1",
+                        "hb101_pivot_eclip_r:1",
                     ],
                     "samples": 41,
                     "budget_s": 30,
@@ -265,6 +356,15 @@ def measure_all() -> dict[str, dict[str, float]]:
                     "budget_s": 60,
                 },
             },
+            {
+                # F9: dynamic check without hardcoding STEP translator suffixes.
+                "command": "inspect.interference",
+                "params": {
+                    "against": ["Plate-Cluster", "Plate-L", "Plate-R"],
+                    "skip_within": "component",
+                    "budget_s": 60,
+                },
+            },
         ],
     )
     deployed_results = run_cli(
@@ -284,6 +384,9 @@ def measure_all() -> dict[str, dict[str, float]]:
     raw = {
         "static_stowed": extract_static("static_stowed", stowed_results[0]),
         "static_deployed": extract_static("static_deployed", deployed_results[0]),
+        "static_deck_plates": extract_deck_plates(
+            "static_deck_plates", stowed_results[6]
+        ),
         "motion_deploy_link": extract_motion("motion_deploy_link", stowed_results[1]),
         "motion_deploy_beam": extract_motion("motion_deploy_beam", stowed_results[2]),
         "motion_deploy_shuttle": extract_motion(

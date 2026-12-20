@@ -19,10 +19,12 @@ DEFAULTS = {
     "carrier_r": 163,
     "carrier_span": 141,
     "subframe_bolt_d": 3.4,
+    "subframe_insert_d": 4.2,  # F3: Ruthex/CNC Kitchen M3x4.0 heat-set insert pocket
+    "subframe_insert_depth": 4.5,  # 4.0 mm insert + 0.5 mm melt relief
     "subframe_ear_t": 3.0,
     "subframe_ear_w": 10.0,
     "subframe_ear_overlap": 4.0,
-    "subframe_pad_t": 3.0,
+    "subframe_pad_t": 6.0,  # F3: 4.5 mm insert pocket + 1.5 mm solid floor
     "subframe_rail_in": 198.5,
     "subframe_rail_out": 205.0,
     "subframe_rail_y0": 50.0,
@@ -48,7 +50,7 @@ STATIONS = {
 # Carrier-to-subframe mounting ear stations (name, x, y, target) in carrier local frame.
 SUBFRAME_EARS = {
     "L": [
-        ("front_out", -84.5, -54.5, "rail"),
+        ("front_out", -85.5, -54.5, "rail"),  # shifted 1 mm outboard to clear P1 plate
         ("rear_out", -54.0, 76.5, "crossbar"),
         ("inner", 80.0, -2.0, "spine"),
     ],
@@ -97,17 +99,30 @@ def pins(p):
                 )
             )
         for i, (name, ex, ey, _) in enumerate(SUBFRAME_EARS[side]):
-            bottom = -p["carrier_depth"] - p["subframe_pad_t"] - 0.5
-            base = plane @ [ex, ey, bottom, 1]
+            # F3: separate clearance bore (ear) and M3x4.0 insert pocket (subframe pad)
+            ear_base = plane @ [ex, ey, -p["carrier_depth"] - 0.5, 1]
             tools.append(
                 command(
                     "solid.cylinder",
-                    name=f"{side} subframe {name}",
-                    body_name=f"sub_{side}_{i}",
+                    name=f"{side} subframe ear {name}",
+                    body_name=f"sub_ear_{side}_{i}",
                     axis=plane[:3, 2].tolist(),
-                    base=base[:3].tolist(),
+                    base=ear_base[:3].tolist(),
                     diameter="controls.subframe_bolt_d",
-                    height="controls.subframe_pad_t + controls.subframe_ear_t + 1 mm",
+                    height="controls.subframe_ear_t + 1 mm",
+                )
+            )
+            ins_depth = p["subframe_insert_depth"]
+            ins_base = plane @ [ex, ey, -p["carrier_depth"] - ins_depth, 1]
+            tools.append(
+                command(
+                    "solid.cylinder",
+                    name=f"{side} subframe insert {name}",
+                    body_name=f"sub_ins_{side}_{i}",
+                    axis=plane[:3, 2].tolist(),
+                    base=ins_base[:3].tolist(),
+                    diameter="controls.subframe_insert_d",
+                    height="controls.subframe_insert_depth + 0.5 mm",
                 )
             )
     return tools
@@ -203,6 +218,21 @@ def carrier(p, side):
             participants=[body],
         )
     )
+    # F10: local 1.2 mm underside relief over Duo lid front corner (preserves 10.5 mm rim
+    # and all 4 M4 screw seats, raising carrier_l -> Duo lid nominal gap >= 2.1 mm)
+    rx0, rx1 = (-60.0, 10.0) if side == "L" else (-10.0, 60.0)
+    commands.append(
+        command(
+            "solid.box",
+            name="Lid corner relief",
+            corner=[rx0, -66.0, -depth - 0.1],
+            length=rx1 - rx0,
+            width=21.0,  # Y_local = [-66.0, -45.0]
+            height=1.3,  # Z_local = [-10.6, -9.3] (leaves 1.8 mm floor)
+            operation="cut",
+            participants=[body],
+        )
+    )
     plane = frame(p, side)
     commands.append(
         command(
@@ -215,7 +245,7 @@ def carrier(p, side):
             target=body,
             keep_tools=True,
             tools=[f"axis_{side}_{i}" for i in range(len(STATIONS[side]))]
-            + [f"sub_{side}_{i}" for i in range(len(SUBFRAME_EARS[side]))],
+            + [f"sub_ear_{side}_{i}" for i in range(len(SUBFRAME_EARS[side]))],
             operation="cut",
             name="Through scaffold mounting pins",
         )
@@ -376,7 +406,7 @@ def subframe(p):
             )
 
     pin_names = [f"controls_subframe_{s}_{i}" for s in ("l", "r") for i in (1, 2)] + [
-        f"sub_{s}_{i}" for s in SUBFRAME_EARS for i in range(len(SUBFRAME_EARS[s]))
+        f"sub_ins_{s}_{i}" for s in SUBFRAME_EARS for i in range(len(SUBFRAME_EARS[s]))
     ]
     commands.append(
         command(
@@ -388,6 +418,24 @@ def subframe(p):
             name="Through scaffold mounting pins",
         )
     )
+    # F3: M3x4.0 heat-set insert pockets from underside of the 4 floor pads
+    for side, sgn in (("l", -1.0), ("r", 1.0)):
+        for i in (1, 2):
+            commands.append(
+                command(
+                    "solid.cylinder",
+                    name=f"Floor pad insert {side}{i}",
+                    base=[
+                        sgn * float(p["subframe_bolt_x"]),
+                        float(p[f"subframe_bolt_y{i}"]),
+                        floor_z - 0.1,
+                    ],
+                    diameter="controls.subframe_insert_d",
+                    height="controls.subframe_insert_depth + 0.1 mm",
+                    operation="cut",
+                    participants=[body],
+                )
+            )
     return commands
 
 

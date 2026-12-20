@@ -54,7 +54,7 @@ def recipe(module, p, source):
                     flatten=True,
                 )
             ]
-        if name == "base":
+        if name == "base" and stem.startswith("lower_r"):
             side = stem[-1]
             pins = [
                 b["name"]

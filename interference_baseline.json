@@ -4,6 +4,7 @@
   "motion_deploy_shuttle": {},
   "motion_deploy_subframe": {},
   "motion_handle": {},
+  "static_deck_plates": {},
   "static_deployed": {},
   "static_stowed": {}
 }

@@ -90,14 +90,24 @@ def floor_pins(p, prefix):
                     p["floor_t"],
                 )
         for stop in ("home", "dock", "fixed"):
-            yield pin(
-                f"{prefix}_detent_{side}_{stop}",
-                sign * p["detent_x"],
-                p[f"detent_{stop}_y"],
-                z - p["detent_depth"],
-                prefix + ".detent_d",
-                p["detent_depth"],
-            )
+            if stop == "fixed":
+                yield pin(
+                    f"{prefix}_detent_{side}_{stop}",
+                    sign * p["detent_x"],
+                    p["detent_fixed_y"],
+                    z,
+                    prefix + ".detent_d",
+                    12.8,
+                )
+            else:
+                yield pin(
+                    f"{prefix}_detent_{side}_{stop}",
+                    sign * p["detent_x"],
+                    p[f"detent_{stop}_y"],
+                    z,
+                    prefix + ".detent_d",
+                    1.2,
+                )
 
 
 def subframe_pins(p, prefix):
