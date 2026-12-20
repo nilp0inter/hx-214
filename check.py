@@ -19,6 +19,7 @@ DEPLOYED_DESIGN = OUT / "deployed.sc"
 MECHANICAL_BODIES = [
     "carrier_l",
     "carrier_r",
+    "Subframe",
     "HB101_Guide_Plate_L",
     "HB101_Guide_Plate_R",
     "HB101_Arm_L",
@@ -107,10 +108,12 @@ STRICT_ZERO: dict[str, set[tuple[str, str]]] = {
 }
 
 STRICT_EMPTY_CHECKS = {
+    "static_stowed",
     "static_deployed",
     "motion_deploy_link",
     "motion_deploy_beam",
     "motion_deploy_shuttle",
+    "motion_deploy_subframe",
     "motion_handle",
 }
 
@@ -243,6 +246,25 @@ def measure_all() -> dict[str, dict[str, float]]:
                     "budget_s": 30,
                 },
             },
+            {
+                "command": "motion.interference",
+                "params": {
+                    "study": "Deploy",
+                    "occurrences": ["subframe:1"],
+                    "against": [
+                        "duo_base:1",
+                        "duo_lid:1",
+                        "p1_carrier_plate_l:1",
+                        "p1_carrier_plate_r:1",
+                        "mgn12_rail_280_l:1",
+                        "mgn12_rail_280_r:1",
+                        "p2_twin_link:1",
+                        "pull_beam:1",
+                    ],
+                    "samples": 100,
+                    "budget_s": 60,
+                },
+            },
         ],
     )
     deployed_results = run_cli(
@@ -266,6 +288,9 @@ def measure_all() -> dict[str, dict[str, float]]:
         "motion_deploy_beam": extract_motion("motion_deploy_beam", stowed_results[2]),
         "motion_deploy_shuttle": extract_motion(
             "motion_deploy_shuttle", stowed_results[3]
+        ),
+        "motion_deploy_subframe": extract_motion(
+            "motion_deploy_subframe", stowed_results[5]
         ),
         "motion_handle": extract_motion("motion_handle", stowed_results[4]),
     }

@@ -134,15 +134,15 @@ DEFAULTS = {
     "lip_rear_cy": 266.0,
     "lip_rear_d": 2.8,
     "lip_h": 3.4,
-    "lip_cz": 81.7,
+    "lip_dz": 3.7,
     "pocket_len": 47.0,
     "pocket_cy": 259.0,
-    "pocket_cz": 79.0,
+    "pocket_dz": 1.0,
     "pocket_d": 5.0,
     "pocket_h": 4.0,
     "env_len": 46.6,
     "env_cy": 259.0,
-    "env_cz": 78.5,
+    "env_dz": 0.5,
     "env_d": 4.6,
     "env_h": 3.0,
     # OEM stand leaves (document features 462-475, reference hardware)
@@ -880,7 +880,7 @@ def build(p, out):
         ),
         _box(
             None,
-            center=[0.0, _r("lip_front_cy"), _r("lip_cz")],
+            center=[0.0, _r("lip_front_cy"), f"{_r('sill_cz')} + {_r('lip_dz')}"],
             length=_r("sill_len"),
             width=_r("lip_front_d"),
             height=_r("lip_h"),
@@ -890,7 +890,7 @@ def build(p, out):
         ),
         _box(
             None,
-            center=[0.0, _r("lip_rear_cy"), _r("lip_cz")],
+            center=[0.0, _r("lip_rear_cy"), f"{_r('sill_cz')} + {_r('lip_dz')}"],
             length=_r("sill_len"),
             width=_r("lip_rear_d"),
             height=_r("lip_h"),
@@ -900,7 +900,7 @@ def build(p, out):
         ),
         _box(
             None,
-            center=[0.0, _r("pocket_cy"), _r("pocket_cz")],
+            center=[0.0, _r("pocket_cy"), f"{_r('sill_cz')} + {_r('pocket_dz')}"],
             length=_r("pocket_len"),
             width=_r("pocket_d"),
             height=_r("pocket_h"),
@@ -914,7 +914,7 @@ def build(p, out):
     parts["contact_envelope"] = [
         _box(
             "Contact envelope",
-            center=[0.0, _r("env_cy"), _r("env_cz")],
+            center=[0.0, _r("env_cy"), f"{_r('sill_cz')} + {_r('env_dz')}"],
             length=_r("env_len"),
             width=_r("env_d"),
             height=_r("env_h"),

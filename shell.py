@@ -84,6 +84,7 @@ DEFAULTS = {
     "shoulder_wall_min": 3.4,  # minimum outer-to-inner Z clearance along shoulder
     "deck_brow_y0": 34.0,  # front Y where the YubiKey brow blends into deck_pitch
     "deck_brow_y1": 76.0,  # front Y where full deck_pitch begins
+    "deck_lift_y1": 60.0,  # front Y where full deck_lift finishes (clears PCBs)
     "deck_rear_y0": 197.0,  # rear Y where deck_pitch tapers back to the dock ramp
     "deck_rear_y1": 216.0,  # rear Y where deck_pitch reaches zero
     "side_edge_z0": 21.0,  # front nose height at |X|=width/2, Y=0
@@ -189,7 +190,7 @@ DEFAULTS = {
     "spine_probe_x": 1.3,
     "spine_web_x": 2.6,
     "spine_chord_x": 6.0,
-    "spine_y": (43.0, 219.0),
+    "spine_y": (43.0, 225.0),
     "spine_stations": (
         43.0,
         55.0,
@@ -214,13 +215,15 @@ DEFAULTS = {
     "spine_bore_y": 69.0,
     "spine_bore_z": 53.0,
     "lug_bore_d": 3.6,  # front centreline joinery lug bore
-    "rr_y": (216.0, 219.0),  # rear ramp transverse rib
+    "rr_y": (222.0, 225.0),  # rear ramp transverse rib (clears lifted carriers)
     "rr_x": 155.0,
-    "rr_probe_y": 217.5,
+    "rr_floor_z": 54.0,  # clears subframe rear crossbar and carrier tabs
+    "rr_probe_y": 223.5,
     "rr_fallback_z": 72.0,
     "rr_probe_zmin": 32.0,
     "rr_reliefs": ((20.0, 60.0), (74.0, 114.0), (126.0, 146.0)),
-    "rr_relief_z": (42.0, 64.0),
+    "rr_relief_z": (58.0, 74.0),
+    "front_col_w": 12.0,  # front joinery column width (clears Cluster-board)
     # YubiKey mount (key-local frame from p['yk_frames']).
     "yk_boss_r": 4.9,
     "yk_boss_zoff": -8.6,
@@ -612,6 +615,32 @@ def _pitch_deck(
             u.SetPole(i + 1, j + 1, gp_Pnt(x, py_pole, z_new))
 
 
+def _lift_deck(
+    u: Geom_BSplineSurface, lift_mm: float, y_f0: float, y_f1: float
+) -> None:
+    """Raise the deck and rear ridge by `lift_mm` from `y_f1` rearward, blending
+    smoothly from zero at `y_f0` so the front nose and YubiKey bays stay fixed."""
+    if abs(lift_mm) < 1e-9:
+        return
+    cur_v = [u.VKnot(i) for i in range(1, u.NbVKnots() + 1)]
+    for y in (40.0, 48.0, 56.0, 68.0):
+        if all(abs(y - c) > 0.25 for c in cur_v):
+            u.InsertVKnot(y, 1, 1e-7)
+            cur_v.append(y)
+    span = y_f1 - y_f0
+    for i in range(u.NbUPoles()):
+        for j in range(u.NbVPoles()):
+            pt = u.Pole(i + 1, j + 1)
+            y = pt.Y()
+            if y <= y_f0:
+                continue
+            if y >= y_f1:
+                dz = lift_mm
+            else:
+                dz = _hermite((y - y_f0) / span, 0.0, 0.0, lift_mm, 0.0, span)
+            u.SetPole(i + 1, j + 1, gp_Pnt(pt.X(), y, pt.Z() + dz))
+
+
 def _side_edge_z(y: float, depth: float, p: dict) -> float:
     """Target outer rim height Z(±width/2, y): smooth curve [0, flat_y0], straight
     horizontal line [flat_y0, flat_y1], and gentle rear roll [flat_y1, depth]."""
@@ -985,12 +1014,13 @@ def _stiffeners(side: str, deck, p):
 
     # 4) Rear ramp transverse shear rib.
     ry0, ry1 = _prm(p, "rr_y")
+    rfz = _prm(p, "rr_floor_z")
     x_reach = _prm(p, "rr_x")
-    pts = [(sgn * 0.0, fz)]
+    pts = [(sgn * 0.0, rfz)]
     for x in (0.0, 30.0, 60.0, 90.0, 120.0, 145.0, x_reach):
         z_t = zc(sgn * max(1.0, x), _prm(p, "rr_probe_y"), _prm(p, "rr_probe_zmin"))
         pts.append((sgn * x, (z_t if z_t else _prm(p, "rr_fallback_z")) + embed))
-    pts.append((sgn * x_reach, fz))
+    pts.append((sgn * x_reach, rfz))
     rr = _poly_rib_xz(pts, ry0, ry1)
     for xc0, xc1 in _prm(p, "rr_reliefs"):
         xlo, xhi = xr(xc0, xc1)
@@ -1023,6 +1053,27 @@ def build(p: dict, out) -> dict:
     depth = float(p["depth"])
     wall = float(p["wall"])
     plan_r = p["outer_r"]
+    lift = float(p.get("deck_lift", 0.0))
+    if abs(lift) > 1e-9:
+        p = dict(p)
+        for key in (
+            "cap_z_top",
+            "cav_z_top",
+            "dock_slot_z1",
+            "side_edge_top",
+            "side_edge_z_rear",
+            "pad_z0",
+            "pad_web_top",
+            "bore1_z",
+            "bore2_z",
+            "spine_bore_z",
+            "vent_cz",
+            "flute_z0",
+            "spine_fallback_z",
+            "rr_fallback_z",
+        ):
+            p[key] = _prm(p, key) + lift
+        p["side_edge_s0"] = _prm(p, "side_edge_s0") + 0.06 * lift / 7.0
 
     # Deck underside datum: keyboard deck sits on base_z + lower_h; every
     # seating boss (z + height from the parent list) must land on it.
@@ -1046,12 +1097,18 @@ def build(p: dict, out) -> dict:
                 surf,
                 float(p["deck_pitch"]),
                 float(p["pitch_y"]),
-                float(p["pitch_z"]),
+                float(p["pitch_z"]) - lift,
                 width / 2.0,
                 _prm(p, "deck_brow_y0"),
                 _prm(p, "deck_brow_y1"),
                 _prm(p, "deck_rear_y0"),
                 _prm(p, "deck_rear_y1"),
+            )
+            _lift_deck(
+                surf,
+                lift,
+                _prm(p, "deck_brow_y0"),
+                _prm(p, "deck_lift_y1"),
             )
         _fair_outer_shoulder(
             u_out,
@@ -1121,8 +1178,8 @@ def build(p: dict, out) -> dict:
             (0.0, 21.9, 19.5, bay_w + 6.4, 3.8, 75.0),
             (-81.8, 11.0, 19.5, 3.6, 21.0, 75.0),
             (81.8, 11.0, 19.5, 3.6, 21.0, 75.0),
-            (0.0, 69.0, 47.0, 22.0, 10.0, 75.0),
-            (0.0, 237.0, 57.0, 22.0, 10.0, 75.0),
+            (0.0, 69.0, 47.0 + lift, _prm(p, "front_col_w"), 10.0, 75.0),
+            (0.0, 237.0, 57.0 + lift, 22.0, 10.0, 75.0),
         ):
             cavity = _cut(cavity, _boxc(cx, cy, cz, cw, cd, ch))
         deck = _cut(outer_cap, cavity)

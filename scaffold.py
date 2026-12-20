@@ -100,6 +100,19 @@ def floor_pins(p, prefix):
             )
 
 
+def subframe_pins(p, prefix):
+    for side, sign in (("l", -1), ("r", 1)):
+        for i in (1, 2):
+            yield pin(
+                f"{prefix}_subframe_{side}_{i}",
+                sign * p["subframe_bolt_x"],
+                p[f"subframe_bolt_y{i}"],
+                p["base_z"] - 0.5,
+                prefix + ".bolt_clearance",
+                p["floor_t"] + 10.0,
+            )
+
+
 def envelope(prefix):
     name = prefix + "_rim"
     return cmd(
@@ -127,6 +140,7 @@ def master(p, change=None):
     commands += pattern(p, "master", "guides", "insert_d")
     commands += hardware.key_pins(p, "master")
     commands.extend(floor_pins(p, "master"))
+    commands.extend(subframe_pins(p, "master"))
     for side in ("L", "R"):
         m = controls.frame(p, side)
         commands.append(

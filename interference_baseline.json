@@ -2,13 +2,8 @@
   "motion_deploy_beam": {},
   "motion_deploy_link": {},
   "motion_deploy_shuttle": {},
+  "motion_deploy_subframe": {},
   "motion_handle": {},
   "static_deployed": {},
-  "static_stowed": {
-    "Duo base <-> carrier_l": 10.016,
-    "Duo lid <-> carrier_l": 2753.875,
-    "Duo lid <-> carrier_r": 2146.134,
-    "P1-Carrier-Plate-L <-> carrier_l": 424.621,
-    "P1-Carrier-Plate-R <-> carrier_r": 237.545
-  }
+  "static_stowed": {}
 }

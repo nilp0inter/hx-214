@@ -33,6 +33,8 @@ def recipe(module, p, source):
         tools.extend(controls.pins(local))
     if name in ("deployment", "base"):
         tools.extend(sc.floor_pins(local, name))
+    if name in ("controls", "base"):
+        tools.extend(sc.subframe_pins(local, name))
     if name in ("base", "shell"):
         tools.append(sc.envelope(name))
     path, report = sc.subsystem(name, local, source, tools)
@@ -57,7 +59,9 @@ def recipe(module, p, source):
             pins = [
                 b["name"]
                 for b in report["bodies"]
-                if b["name"].startswith(f"base_mgn12h_{side}_")
+                if b["name"].startswith(
+                    (f"base_mgn12h_{side}_", f"base_subframe_{side}_")
+                )
             ]
             steps.append(
                 cmd(
