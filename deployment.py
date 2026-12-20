@@ -465,7 +465,6 @@ def build(p, out):
     arm_in = _loc(p, "yoke_arm_in")
     arm_h = _loc(p, "yoke_pad_half_h")
     hub_h = _loc(p, "hub_half_h")
-    hub_y0 = pivot_y - _loc(p, "hub_front_dy")
     hub_y1 = pivot_y + _loc(p, "hub_rear_dy")
     cross_y0 = hy - _loc(p, "cross_front_dy")
     cross_y1 = hy + _loc(p, "cross_rear_dy")
@@ -506,15 +505,15 @@ def build(p, out):
         cmds += [
             _box(
                 arm,
-                center=[(x0 + x1) / 2.0, (hub_y0 + arm_y1) / 2.0, hz],
+                center=[(x0 + x1) / 2.0, (pivot_y + arm_y1) / 2.0, hz],
                 length=x1 - x0,
-                width=arm_y1 - hub_y0,
+                width=arm_y1 - pivot_y,
                 height=f"{2 * arm_h} mm",
                 name=arm,
             ),
             _fillet(
                 arm,
-                _v_edges(x0, x1, hub_y0, arm_y1, hz),
+                _v_edges(x0, x1, pivot_y, arm_y1, hz),
                 _loc(p, "yoke_r"),
                 f"{arm} corners",
             ),
@@ -524,17 +523,26 @@ def build(p, out):
         cmds += [
             _box(
                 hub,
-                center=[(x0 + x1) / 2.0, (hub_y0 + hub_y1) / 2.0, pivot_z],
+                center=[(x0 + x1) / 2.0, (pivot_y + hub_y1) / 2.0, pivot_z],
                 length=x1 - x0,
-                width=hub_y1 - hub_y0,
+                width=hub_y1 - pivot_y,
                 height=f"{2 * hub_h} mm",
                 name=hub,
             ),
             _fillet(
                 hub,
-                _v_edges(x0, x1, hub_y0, hub_y1, pivot_z),
+                [[x0, hub_y1, pivot_z], [x1, hub_y1, pivot_z]],
                 _loc(p, "hub_r"),
                 f"{hub} corners",
+            ),
+            _cyl(
+                base=[x0, pivot_y, pivot_z],
+                axis=[1.0, 0.0, 0.0],
+                diameter=f"2 * {_r('hub_half_h')}",
+                height=f"{x1 - x0} mm",
+                operation="join",
+                participants=[hub],
+                name=f"{hub} nose",
             ),
         ]
     for side in ("l", "r"):

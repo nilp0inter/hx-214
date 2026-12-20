@@ -79,12 +79,25 @@ DEFAULTS = {
     "cav_z_bot": 0.0,  # cavity prism bottom
     "cav_z_top": 90.0,  # cavity prism top
     "prism_drop": 110.0,  # surface prism depth for the caps
-    "rim_fillet_r": 4.5,  # rolled front rim
+    "rim_fillet_r": 4.5,  # rolled front, corner, and side rim
+    "shoulder_fair_x": 194.0,  # inboard start of C1 outer shoulder roll
+    "shoulder_wall_min": 3.4,  # minimum outer-to-inner Z clearance along shoulder
+    "deck_brow_y0": 34.0,  # front Y where the YubiKey brow blends into deck_pitch
+    "deck_brow_y1": 76.0,  # front Y where full deck_pitch begins
+    "deck_rear_y0": 197.0,  # rear Y where deck_pitch tapers back to the dock ramp
+    "deck_rear_y1": 216.0,  # rear Y where deck_pitch reaches zero
+    "side_edge_z0": 21.0,  # front nose height at |X|=width/2, Y=0
+    "side_edge_s0": 0.34,  # front tangent slope of the side-edge curve
+    "side_edge_top": 53.0,  # flat rear side-edge height (Y in flat_y0..flat_y1)
+    "side_edge_flat_y0": 195.0,  # start of straight rear side-wall top edge
+    "side_edge_flat_y1": 288.0,  # end of straight rear side-wall top edge
+    "side_edge_z_rear": 46.7,  # rear corner height at |X|=width/2, Y=depth
+    "side_edge_s_rear": -0.18,  # rear tangent slope at Y=depth
     # Keyboard opening (bezel-template prisms, UHK-local frame).
     "kb_bezel_z": 14.1,  # bezel template wire plane (local z)
     "kb_wire_max_span": 130.0,  # keep wires with y-span below this
-    "kb_prism_top_off": 2.0,  # prism top = bezel_z + top_off - key_sink
-    "kb_prism_drop": 38.0,  # prism length below its top plane
+    "kb_prism_top_off": 10.0,  # prism top = bezel_z + top_off - key_sink
+    "kb_prism_drop": 46.0,  # prism length below its top plane
     # Recess clearance box over the recessed UHK modules (UHK-local corners).
     "recess_x_l": (-69.6, 72.1),
     "recess_x_r": (-79.1, 78.1),
@@ -403,36 +416,27 @@ def _smooth(x, a, b):
 
 
 def _contour_dz(x, y, u0: Geom_BSplineSurface, u_in: Geom_BSplineSurface) -> float:
-    """E10 contour delta: rear shoulder swell, taut rear ramp, front-nose ease.
+    """E10 contour delta: taut rear ramp and front-nose ease.
 
     Numeric recipe of the original e10_build.compute_target_dz with the
-    reference surfaces passed in (E06-lineage outer and inner skins).
+    reference surfaces passed in (E06-lineage outer and inner skins), omitting
+    the localized rear-shoulder swell that produced an S-curve bulge.
     """
     ax = abs(x)
     z0 = u0.Value(x, y).Z()
     zi = u_in.Value(x, y).Z()
     dz = 0.0
 
-    def rear_boost(axq, yq):
-        if axq <= 162.0 or axq >= 213.0:
-            return 0.0
-        t_in = _smooth(axq, 162.5, 187.0)
-        t_out = _smooth(213.0 - axq, 0.0, 23.0)
-        wy = _smooth(yq, 200.0, 219.0) * _smooth(298.0 - yq, 0.0, 15.0)
-        return 3.8 * t_in * t_out * wy
-
-    if ax < 213.0 and y > 192.0 and y < 299.0:
-        dz += rear_boost(ax, y)
-        if y < 232.0:
-            ys, ye = 196.0, 228.0
-            z_s = u0.Value(x, ys).Z()
-            z_e = u0.Value(x, ye).Z()
-            q = _smooth(y, 200.0, 217.0)
-            z_ramp = z_s + (z_e - z_s) * q
-            w_end = _smooth(232.0 - y, 0.0, 9.0)
-            w_ramp = _smooth(213.0 - ax, 0.0, 18.0) * _smooth(y, 193.0, 200.0) * w_end
-            delta_r = max(-0.5, min(3.4, z_ramp - z0))
-            dz += delta_r * w_ramp
+    if ax < 213.0 and y > 192.0 and y < 232.0:
+        ys, ye = 196.0, 228.0
+        z_s = u0.Value(x, ys).Z()
+        z_e = u0.Value(x, ye).Z()
+        q = _smooth(y, 200.0, 217.0)
+        z_ramp = z_s + (z_e - z_s) * q
+        w_end = _smooth(232.0 - y, 0.0, 9.0)
+        w_ramp = _smooth(213.0 - ax, 0.0, 18.0) * _smooth(y, 193.0, 200.0) * w_end
+        delta_r = max(-0.5, min(3.4, z_ramp - z0))
+        dz += delta_r * w_ramp
 
     if ax > 74.0 and ax < 213.0 and y > 8.0 and y < 56.0:
         wx_f = _smooth(ax, 76.0, 118.0) * _smooth(212.0 - ax, 0.0, 52.0)
@@ -521,6 +525,151 @@ def _reshape_outer(u: Geom_BSplineSurface, u0, u_in, rects) -> int:
     return moved
 
 
+def _hermite(
+    t: float, z0: float, s0: float, z1: float, s1: float, span: float
+) -> float:
+    """Evaluate a cubic Hermite spline on t in [0, 1] over `span`."""
+    h00 = 2.0 * t**3 - 3.0 * t**2 + 1.0
+    h10 = t**3 - 2.0 * t**2 + t
+    h01 = -2.0 * t**3 + 3.0 * t**2
+    h11 = t**3 - t**2
+    return h00 * z0 + h10 * (s0 * span) + h01 * z1 + h11 * (s1 * span)
+
+
+def _pitch_deck(
+    u: Geom_BSplineSurface,
+    deck_pitch_deg: float,
+    pitch_y: float,
+    pitch_z: float,
+    x_bound: float,
+    y_f0: float,
+    y_f1: float,
+    y_r0: float,
+    y_r1: float,
+) -> None:
+    """Pitch the keyboard deck region by `deck_pitch_deg` about (pitch_y, pitch_z)
+    and fair the front brow [y_f0, y_f1] into the pitched plane."""
+    if abs(deck_pitch_deg) < 1e-9:
+        return
+    cur_v = [u.VKnot(i) for i in range(1, u.NbVKnots() + 1)]
+    for y in (40.0, 48.0, 56.0, 68.0, 201.0, 207.0):
+        if all(abs(y - c) > 0.25 for c in cur_v):
+            u.InsertVKnot(y, 1, 1e-7)
+            cur_v.append(y)
+
+    a = math.radians(deck_pitch_deg)
+    ca, sa = math.cos(a), math.sin(a)
+    nu, nv = u.NbUPoles(), u.NbVPoles()
+    z_orig = np.array(
+        [[u.Pole(i + 1, j + 1).Z() for j in range(nv)] for i in range(nu)]
+    )
+    z_rot = np.zeros_like(z_orig)
+    for i in range(nu):
+        for j in range(nv):
+            y = u.Pole(i + 1, j + 1).Y()
+            z = z_orig[i, j]
+            z_rot[i, j] = pitch_z + (y - pitch_y) * sa + (z - pitch_z) * ca
+
+    # Read rotated tangents at y_f1 before modifying the front brow poles.
+    for i in range(nu):
+        for j in range(nv):
+            pt = u.Pole(i + 1, j + 1)
+            u.SetPole(i + 1, j + 1, gp_Pnt(pt.X(), pt.Y(), z_rot[i, j]))
+    targets = []
+    for i in range(nu):
+        xc = max(-x_bound, min(x_bound, u.Pole(i + 1, 1).X()))
+        p1, du1, dv1 = gp_Pnt(), gp_Vec(), gp_Vec()
+        u.D1(xc, y_f1, p1, du1, dv1)
+        targets.append((p1.Z(), dv1.Z()))
+
+    # Restore original poles, then apply pitched deck [y_f1, y_r1] and brow fairing.
+    for i in range(nu):
+        for j in range(nv):
+            pt = u.Pole(i + 1, j + 1)
+            y = pt.Y()
+            z = z_orig[i, j]
+            if y_f1 <= y < y_r1:
+                w_r = _smooth(y_r1 - y, 0.0, y_r1 - y_r0)
+                z = z + w_r * (z_rot[i, j] - z)
+            u.SetPole(i + 1, j + 1, gp_Pnt(pt.X(), y, z))
+
+    span = y_f1 - y_f0
+    for i in range(nu):
+        x = u.Pole(i + 1, 1).X()
+        xc = max(-x_bound, min(x_bound, x))
+        p0, du0, dv0 = gp_Pnt(), gp_Vec(), gp_Vec()
+        u.D1(xc, y_f0, p0, du0, dv0)
+        z0, s0 = p0.Z(), dv0.Z()
+        z1, s1 = targets[i]
+        chord = (z1 - z0) / span
+        if chord > 0.0:
+            s0 = min(s0, max(chord, 2.0 * chord - s1))
+        for j in range(nv):
+            py_pole = u.Pole(i + 1, j + 1).Y()
+            if py_pole <= y_f0 or py_pole >= y_f1:
+                continue
+            z_new = _hermite((py_pole - y_f0) / span, z0, s0, z1, s1, span)
+            u.SetPole(i + 1, j + 1, gp_Pnt(x, py_pole, z_new))
+
+
+def _side_edge_z(y: float, depth: float, p: dict) -> float:
+    """Target outer rim height Z(±width/2, y): smooth curve [0, flat_y0], straight
+    horizontal line [flat_y0, flat_y1], and gentle rear roll [flat_y1, depth]."""
+    z0 = _prm(p, "side_edge_z0")
+    s0 = _prm(p, "side_edge_s0")
+    z_top = _prm(p, "side_edge_top")
+    y_flat0 = _prm(p, "side_edge_flat_y0")
+    y_flat1 = _prm(p, "side_edge_flat_y1")
+    if y <= y_flat0:
+        return _hermite(max(0.0, y) / y_flat0, z0, s0, z_top, 0.0, y_flat0)
+    if y <= y_flat1:
+        return z_top
+    rear_span = depth - y_flat1
+    return _hermite(
+        (y - y_flat1) / rear_span,
+        z_top,
+        0.0,
+        _prm(p, "side_edge_z_rear"),
+        _prm(p, "side_edge_s_rear"),
+        rear_span,
+    )
+
+
+def _fair_outer_shoulder(
+    u: Geom_BSplineSurface,
+    u_in: Geom_BSplineSurface,
+    sgn: float,
+    x_start: float,
+    x_end: float,
+    depth: float,
+    min_wall: float,
+    p: dict,
+) -> None:
+    """Replace the outer shoulder B-spline ringing and side-wall waviness with a
+    C1 cubic Hermite roll terminating on `_side_edge_z`."""
+    span = x_end - x_start
+    for j in range(u.NbVPoles()):
+        y = u.Pole(1, j + 1).Y()
+        yc = max(0.0, min(depth, y))
+        pt, du, dv = gp_Pnt(), gp_Vec(), gp_Vec()
+        u.D1(sgn * x_start, yc, pt, du, dv)
+        z0 = pt.Z()
+        slope = du.Z() * sgn
+        z1 = _side_edge_z(yc, depth, p)
+        chord = (z1 - z0) / span
+        slope_end = min(chord * 1.35, 2.0 * chord - slope) if slope > chord else chord
+        for i in range(u.NbUPoles()):
+            px = u.Pole(i + 1, j + 1).X()
+            ax = sgn * px
+            if ax <= x_start:
+                continue
+            z_new = _hermite((ax - x_start) / span, z0, slope, z1, slope_end, span)
+            if -5.0 <= y <= depth + 5.0 and ax <= x_end + 2.0:
+                zi = u_in.Value(max(-x_end, min(x_end, px)), yc).Z()
+                z_new = max(z_new, zi + min_wall)
+            u.SetPole(i + 1, j + 1, gp_Pnt(px, y, z_new))
+
+
 def _cap_below(surface: Geom_BSplineSurface, drop: float):
     """Solid occupying z in [surface - drop, surface] over the full (u, v) box."""
     face = BRepBuilderAPI_MakeFace(surface, 1e-6).Face()
@@ -571,6 +720,10 @@ def _keyboard_opening(deck, side: str, bezel_path: Path, frame: np.ndarray, p):
         [0.0, float(p["key_shift"]), _prm(p, "kb_prism_top_off") - float(p["key_sink"])]
     )
     drop = _prm(p, "kb_prism_drop")
+    m = (
+        _pitch_matrix(float(p["deck_pitch"]), float(p["pitch_y"]), float(p["pitch_z"]))
+        @ frame
+    )
     for f in _parts(loc, TopAbs_FACE):
         fb = _bb(f)
         if abs(fb[0, 2] - z_plane) > 1e-3 or abs(fb[1, 2] - z_plane) > 1e-3:
@@ -583,7 +736,7 @@ def _keyboard_opening(deck, side: str, bezel_path: Path, frame: np.ndarray, p):
             prism = BRepPrimAPI_MakePrism(face, gp_Vec(0, 0, -drop)).Shape()
             t = np.eye(4)
             t[:3, 3] = shift
-            tools.append(_xf(_xf(prism, t), frame))
+            tools.append(_xf(_xf(prism, t), m))
     assert tools, f"{side}: no keyboard opening wires found in bezel template"
     for tool in tools:
         deck = _cut(deck, tool)
@@ -888,6 +1041,28 @@ def build(p: dict, out) -> dict:
         u_in = _surface(SURF[f"{side}_inner"])
         u_out = _surface(sd)
         moved = _reshape_outer(u_out, u0, u_in, RECTS[side])
+        for surf in (u_out, u_in):
+            _pitch_deck(
+                surf,
+                float(p["deck_pitch"]),
+                float(p["pitch_y"]),
+                float(p["pitch_z"]),
+                width / 2.0,
+                _prm(p, "deck_brow_y0"),
+                _prm(p, "deck_brow_y1"),
+                _prm(p, "deck_rear_y0"),
+                _prm(p, "deck_rear_y1"),
+            )
+        _fair_outer_shoulder(
+            u_out,
+            u_in,
+            sgn,
+            _prm(p, "shoulder_fair_x"),
+            width / 2.0,
+            depth,
+            _prm(p, "shoulder_wall_min"),
+            p,
+        )
         print(f"shell[{side}]: contour poles moved: {moved}", flush=True)
 
         half = _boxc(
@@ -912,13 +1087,16 @@ def build(p: dict, out) -> dict:
         )
         outer_cap = _common(outer_cap, half)
 
-        # Rolled front rim (rim fillet on the y=0 top edge).
+        # Rolled front, corner, and side rim along the top perimeter.
         fil = BRepFilletAPI_MakeFillet(outer_cap)
         for e in _parts(outer_cap, TopAbs_EDGE):
             vs = [BRep_Tool.Pnt_s(TopoDS.Vertex(v)) for v in _parts(e, TopAbs_VERTEX)]
-            if min(v.Z() for v in vs) > 18.0 and all(abs(v.Y()) < 0.01 for v in vs):
+            if len(vs) != 2:
+                continue
+            on_seam = all(abs(v.X()) < 0.01 for v in vs)
+            on_rear = all(abs(v.Y() - depth) < 0.01 for v in vs)
+            if min(v.Z() for v in vs) > 18.0 and not on_seam and not on_rear:
                 fil.Add(_prm(p, "rim_fillet_r"), TopoDS.Edge(e))
-                break
         fil.Build()
         assert fil.IsDone()
         outer_cap = fil.Shape()

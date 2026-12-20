@@ -31,10 +31,6 @@ DEFAULTS = {
     "cheek_r": 2,  # handle-bay mouth corner radius
     "mouth_w": 10,  # rear mouth cut across Y
     "mouth_h": 4,  # rear mouth cut height
-    "rail_cx": 166.5,  # drawer-rail rib centre offset from X=0
-    "rail_cy": 193,  # drawer-rail rib centre along Y
-    "rail_len": 222,  # drawer-rail rib length along Y
-    "rail_w": 5,  # drawer-rail rib thickness across X
     "scoop_len": 136,  # finger scoop length across X (both halves)
     "scoop_cy": 27.5,  # finger scoop centre along Y
     "scoop_roof_w": 16,  # finger scoop roof depth across Y
@@ -75,10 +71,10 @@ DEFAULTS = {
     "toe_cx": 36,  # carriage toe cut centre offset from X=0
     "toe_cy": 36.75,  # carriage toe cut centre along Y
     "toe_cz": 16.0,  # carriage toe cut centre height
-    "exit_len": 164.4,  # rear rail exit cut length across X
+    "exit_len": 180.4,  # rear rail exit cut length across X (clears MGN9C at 177)
     "exit_w": 11,  # rear rail exit cut width across Y
-    "exit_h": 14.8,  # rear rail exit cut height
-    "exit_cx": 82,  # rear rail exit cut centre offset from X=0
+    "exit_h": 16.0,  # rear rail exit cut height (bottom flush with floor top Z=7.0)
+    "exit_cx": 90,  # rear rail exit cut centre offset from X=0
     "exit_lip": 0.5,  # rear rail exit cut top above the rim
     "detent_h": 3,  # detent bore height
 }
@@ -416,15 +412,15 @@ def _tools(p, out):
     tools = {}
     for side in ("L", "R"):
         # Rear clearance over the rail-exit region, mirrored per half: the trim
-        # starts 43 mm inboard of the side wall and runs across the centre.
+        # starts 38 mm inboard of the side wall (|X|=180) and runs across the centre.
         if side == "L":
             rear = box(
-                -(w2 - 43), d - 8, bz - 1, w2 + 12, d + 2, bz + p["lower_h"] - 0.5
+                -(w2 - 38), d - 8, bz - 1, w2 + 12, d + 2, bz + p["lower_h"] - 0.5
             )
             half = box(-(w2 + 22), -10, 0, 0, d + 2, 16)
         else:
             rear = box(
-                -(w2 + 12), d - 8, bz - 1, w2 - 43, d + 2, bz + p["lower_h"] - 0.5
+                -(w2 + 12), d - 8, bz - 1, w2 - 38, d + 2, bz + p["lower_h"] - 0.5
             )
             half = box(0, -10, 0, w2 + 22, d + 2, 16)
         tools[f"liner_{side.lower()}"] = save(
@@ -494,6 +490,13 @@ def _half(p, sign, tools):
             thickness=f"{m}.wall",
         ),
         cmd(
+            "solid.offset_face",
+            name="Lower_Floor_Thickness",
+            body=body,
+            faces=[[sign * 100, p["depth"] / 2, p["base_z"] + p["wall"]]],
+            distance=f"{m}.floor_t - {m}.wall",
+        ),
+        cmd(
             "solid.box",
             name="Lower_Rear_Mouth_Cut",
             center=[
@@ -505,20 +508,6 @@ def _half(p, sign, tools):
             width="base.mouth_w",
             height="base.mouth_h",
             operation="cut",
-            participants=[body],
-        ),
-        cmd(
-            "solid.box",
-            name=f"Lower_Rail_{side}",
-            center=[
-                _s(sign, f"{m}.rail_cx"),
-                f"{m}.rail_cy",
-                f"{m}.base_z + ({m}.lower_h + {m}.wall) / 2",
-            ],
-            length="base.rail_w",
-            width="base.rail_len",
-            height=f"{m}.lower_h - {m}.wall",
-            operation="join",
             participants=[body],
         ),
         cmd(

@@ -73,6 +73,12 @@ STRICT_ZERO: dict[str, set[tuple[str, str]]] = {
         ("Lower_RR", "MGN9C-Carriage-R"),
         ("Lower_RL", "Pivot-Lug-L"),
         ("Lower_RR", "Pivot-Lug-R"),
+        ("Lower_RL", "MGN9-Rail-240-L"),
+        ("Lower_RR", "MGN9-Rail-240-R"),
+        ("Lower_RL", "Pull-Beam"),
+        ("Lower_RR", "Pull-Beam"),
+        ("Lower_RL", "MGN12H-Carriage-L"),
+        ("Lower_RR", "MGN12H-Carriage-R"),
     },
     "static_deployed": {
         ("OEM hinge leaf L", "P2-Twin-Link"),
@@ -82,6 +88,8 @@ STRICT_ZERO: dict[str, set[tuple[str, str]]] = {
         ("Duo base", "P2-Twin-Link"),
         ("Duo lid", "P2-Twin-Link"),
         ("P2-Twin-Link", "Pull-Beam"),
+        ("Lower_RL", "MGN9-Rail-240-L"),
+        ("Lower_RR", "MGN9-Rail-240-R"),
     },
     "motion_deploy_link": {
         ("oem_leaf_l:1", "p2_twin_link:1"),
@@ -98,7 +106,13 @@ STRICT_ZERO: dict[str, set[tuple[str, str]]] = {
     },
 }
 
-STRICT_EMPTY_CHECKS = {"motion_deploy_beam", "motion_handle"}
+STRICT_EMPTY_CHECKS = {
+    "static_deployed",
+    "motion_deploy_link",
+    "motion_deploy_beam",
+    "motion_deploy_shuttle",
+    "motion_handle",
+}
 
 
 def pair_key(a: str, b: str) -> str:
