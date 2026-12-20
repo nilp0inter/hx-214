@@ -8,13 +8,19 @@ from pathlib import Path
 import numpy as np
 
 import controls
+import fabrication
 import hardware
 import scaffold as sc
 from solidcraft import OUT, ROOT, batch, cmd, link
 
 WORK = ROOT / ".build"
 SYSTEMS = ("controls", "front", "base", "deployment", "shell")
-PATTERNS = {"base": ["bosses", "guides"], "shell": ["bosses"], "front": ["guides"]}
+PATTERNS = {
+    "base": ["bosses", "guides"],
+    "shell": ["bosses", "sill_mounts"],
+    "front": ["guides"],
+    "deployment": ["sill_mounts"],
+}
 
 
 def recipe(module, p, source):
@@ -25,7 +31,9 @@ def recipe(module, p, source):
     tools = []
     for key in PATTERNS.get(name, []):
         local[key] = sc.read_pattern(source, "master", key, len(p[key]))
-        diameter = "bolt_clearance" if key == "bosses" else "insert_d"
+        diameter = "insert_d" if key == "guides" else "bolt_clearance"
+        if key == "sill_mounts" and name == "shell":
+            diameter = "sill_insert_d"
         tools.extend(sc.pattern(local, name, key, diameter))
     if name in ("front", "shell"):
         tools.extend(hardware.key_pins(local, name))
@@ -74,7 +82,19 @@ def recipe(module, p, source):
                 )
             )
         part = sc.PARTS / (stem + ".sc")
-        yield part, sc.child(part, name, local, path, report, steps, screenshot=True)
+        yield (
+            part,
+            sc.child(
+                part,
+                name,
+                local,
+                path,
+                report,
+                steps,
+                screenshot=True,
+                export=stem in fabrication.FAB,
+            ),
+        )
 
 
 def verify_carriers(parts, p):
@@ -126,6 +146,7 @@ def generate(change=None):
     assembly = ROOT / "assembly_main.sc"
     assemble(parts, assembly, joints)
     assemble(parts, OUT / "deployed.sc", drives, source=assembly)
+    fabrication.export_quote(p, parts)
     return verify_carriers(parts, p)
 
 

@@ -1,11 +1,10 @@
-"""HB101 handle, swing arms and guide plates: E11 features 119-136.
+"""HB101 handle, flat swing arms and stock guide plates.
 
-The guide plates bolt onto the base's guide bosses, so their mounting holes take
-their centres from p['guides'] (E11 ids 15-20, the same scaffold pin coordinates
-base.py uses); the plate plane sits on the guide-boss tops and the arms sit on
-the plates. The pivot bores, clevis cuts and arm bores share the grip_axis
-offset from p, so pulling the handle swings both arms about the E11 pivot at
-(+/- 65, 12, 15.9) while the arm pins ride the guide-plate slots.
+The 2 mm guide plates bolt onto the base's guide bosses, using the mounting
+centres from p['guides']. The 3 mm arms run 0.2 mm above the plates, preserving
+the E11 pivot height while using standard sheet stock. Separate DIN 923 cam
+shoulder screws thread into the arms; their shoulders ride the plate slots and
+their heads retain the plates. The handle pivots retain the E11 clevis pins.
 
 Consumed from p: grip_axis, bolt_clearance, hnd_gap, plate_margin_out,
 plate_margin_in, guides (E11 ids 15-20).
@@ -15,26 +14,32 @@ from solidcraft import cmd
 
 DEFAULTS = {
     "plate_y_front": 22.5,  # plate edge in front of the guide-boss row
-    "plate_y_rear": 4,  # plate edge behind the guide-boss row
+    "plate_y_rear": 4.5,  # 1.2 mm csk ligament and 0.5 mm seat clearance
     "plate_corner_r": 2,  # guide-plate corner radius
-    "plate_t": 2.2,  # guide-plate thickness
-    "cam_slot_w": 4.4,  # pin-ride slot width in the guide plate
+    "plate_t": 2.0,  # standard guide-plate sheet thickness
+    "arm_clearance": 0.2,  # running gap between plate top and arm underside
+    "cam_slot_w": 3.9,  # 0.43 mm diametral clearance on the minimum shoulder
     "slot_x2": 90.78,  # pulled slot-end centre offset from X=0
     "slot_y2": 11.75,  # pulled slot-end centre along Y
-    "pin_x": 112,  # arm pin offset from X=0 (slot stowed end)
-    "pin_y": 24,  # arm pin along Y
-    "pin_z0": 9.8,  # F4: extended 2.4 mm below plate bottom Z=12.2 (2.8 mm above floor)
-    "pin_h": 8.2,  # arm pin height (Z=9.8..18.0)
-    "pin_d": 4,  # arm pin and pivot-bore diameter
+    "pin_x": 112,  # cam axis offset from X=0 (slot stowed end)
+    "pin_y": 24,  # cam axis along Y
+    "pin_d": 4,  # handle pivot-bore diameter
     "pin_groove_d": 3.2,  # DIN 6799 RS 3.2 groove diameter
-    "pin_groove_w": 0.64,  # DIN 6799 RS 3.2 groove width
-    "pin_groove_z0": 11.0,  # groove right below plate underside (12.2)
     "eclip_od": 7.3,  # DIN 6799 RS 3.2 max OD
     "eclip_t": 0.60,  # DIN 6799 RS 3.2 thickness
-    "guide_csk_d": 5.9,  # ISO 7046 M3 head max 5.6 + 0.3 for 0.15 mm recess
-    "guide_csk_h": 1.80,  # leaves 0.40 mm land in 2.2 mm plate, flush-below Z=14.4
+    "cam_tap_d": 2.05,  # M2.5 x 0.45 through-tap pilot
+    "cam_shoulder_d": 3.47,  # DIN 923 M2.5 minimum shoulder diameter
+    "cam_shoulder_l": 2.5,  # spans 0.3 + 2.0 + 0.2 mm at the nominal stack
+    "cam_head_d": 6.0,  # DIN 923 M2.5 pan-head diameter
+    "cam_head_h": 1.5,  # DIN 923 M2.5 nominal head height
+    "cam_thread_d": 2.0,  # M2.5 minor-diameter solid envelope
+    "cam_thread_l": 3.5,  # DIN 923 thread length; 0.5 mm above the arm
+    "guide_csk_d": 6.6,  # ISO 7046 M3 theoretical Ø6.3 + 0.3 clearance
+    "guide_head_d": 6.3,  # theoretical sharp envelope; actual rounded max Ø5.5
+    "guide_head_base_d": 3.0,  # 90-degree conical envelope at the M3 shank
+    "guide_shank_d": 2.45,  # M3 minor-diameter solid envelope
     "guide_screw_len": 8.0,  # M3 x 8 into guide insert Z=5.8..12.3
-    "arm_t": 3,  # arm thickness
+    "arm_t": 3,  # standard arm sheet thickness
     "arm_bore_r": 2.1,  # arm pivot bore radius
     "bore_y": 12,  # pivot axis along Y
     "bore_z0": 8,  # pivot bore bottom
@@ -89,6 +94,7 @@ def _stations(p):
         plate_z = inner[2] + inner[3]
         outer_edge = outer[0] + sign * p["plate_margin_out"]
         inner_edge = inner[0] - sign * p["plate_margin_in"]
+        arm_z = plate_z + local("plate_t") + local("arm_clearance")
         out[side] = {
             "sign": sign,
             "inner": inner[0],
@@ -99,8 +105,8 @@ def _stations(p):
             "plate_y0": boss_y - local("plate_y_front"),
             "plate_y1": boss_y + local("plate_y_rear"),
             "plate_z": plate_z,
-            "arm_z": plate_z + local("plate_t"),
-            "pivot_cz": plate_z + local("plate_t") + local("arm_t") / 2,
+            "arm_z": arm_z,
+            "pivot_cz": arm_z + local("arm_t") / 2,
         }
     return out
 
@@ -109,6 +115,7 @@ def _plate(p, side):
     st = _stations(p)[side]
     sign = st["sign"]
     corner_r = p.get("plate_corner_r", DEFAULTS["plate_corner_r"])
+    csk_h = (p.get("guide_csk_d", DEFAULTS["guide_csk_d"]) - p["bolt_clearance"]) / 2
     # Fully constrain the 12 free dofs: outline, slot and hole positions as
     # distances to the sketch origin (unsigned, geometry drawn on its side).
     dims = [
@@ -183,7 +190,7 @@ def _plate(p, side):
             distance="front.plate_t",
         ),
     ]
-    # F4: flush-below ISO 7046 M3 countersinks so HB101_Arm clears screw heads
+    # Finished 90-degree countersinks leave the ISO 7046 heads flush at z_top.
     for idx, sx in enumerate((st["inner"], st["outer"])):
         commands.append(
             cmd(
@@ -192,13 +199,11 @@ def _plate(p, side):
                 base=[
                     sx,
                     st["boss_y"],
-                    st["plate_z"]
-                    + p.get("plate_t", DEFAULTS["plate_t"])
-                    - p.get("guide_csk_h", DEFAULTS["guide_csk_h"]),
+                    st["plate_z"] + p.get("plate_t", DEFAULTS["plate_t"]) - csk_h,
                 ],
                 diameter="front.bolt_clearance",
                 top_diameter="front.guide_csk_d",
-                height="front.guide_csk_h",
+                height=csk_h,
                 operation="cut",
                 participants=[f"HB101_Guide_Plate_{side}"],
             )
@@ -224,10 +229,14 @@ def _arm(p, side):
             center=[f"{sx}front.grip_axis", "front.bore_y"],
             radius="front.arm_bore_r",
         ),
+        cmd(
+            "sketch.circle.center",
+            center=[f"{sx}front.pin_x", "front.pin_y"],
+            radius="front.cam_tap_d / 2",
+        ),
     ]
-    # Fully constrain: every outline vertex as an unsigned distance to the
-    # origin; the pivot bore centre is already bound to grip_axis and bore_y by
-    # its expression coordinates.
+    # Every outline vertex is dimensioned from the origin. Both bore centres
+    # are bound by their expression coordinates.
     for i, (x, y) in enumerate(outline):
         commands.append(
             cmd(
@@ -253,40 +262,51 @@ def _arm(p, side):
             body_name=f"HB101_Arm_{side}",
             distance="front.arm_t",
         ),
-        # F4: cam pin with DIN 6799 RS 3.2 groove built bottom-up as 1 solid
-        cmd(
-            "solid.cylinder",
-            name=f"HB101_Arm_{side}_PinUpper",
-            base=[
-                f"{sx}front.pin_x",
-                "front.pin_y",
-                "front.pin_groove_z0 + front.pin_groove_w",
-            ],
-            height="front.pin_z0 + front.pin_h - (front.pin_groove_z0 + front.pin_groove_w)",
-            diameter="front.pin_d",
-            operation="join",
-            participants=[f"HB101_Arm_{side}"],
-        ),
-        cmd(
-            "solid.cylinder",
-            name=f"HB101_Arm_{side}_PinGrooveCore",
-            base=[f"{sx}front.pin_x", "front.pin_y", "front.pin_groove_z0"],
-            height="front.pin_groove_w",
-            diameter="front.pin_groove_d",
-            operation="join",
-            participants=[f"HB101_Arm_{side}"],
-        ),
-        cmd(
-            "solid.cylinder",
-            name=f"HB101_Arm_{side}_PinTip",
-            base=[f"{sx}front.pin_x", "front.pin_y", "front.pin_z0"],
-            height="front.pin_groove_z0 - front.pin_z0",
-            diameter="front.pin_d",
-            operation="join",
-            participants=[f"HB101_Arm_{side}"],
-        ),
     ]
     return commands
+
+
+def _cam_screw(p, side):
+    """DIN 923 cam screw, threaded into the arm with its head below the plate."""
+    st = _stations(p)[side]
+    sign = st["sign"]
+    sl = side.lower()
+    body = f"hb101_cam_screw_{sl}"
+    x = sign * p.get("pin_x", DEFAULTS["pin_x"])
+    y = p.get("pin_y", DEFAULTS["pin_y"])
+    shoulder_l = p.get("cam_shoulder_l", DEFAULTS["cam_shoulder_l"])
+    head_h = p.get("cam_head_h", DEFAULTS["cam_head_h"])
+    head_top = st["arm_z"] - shoulder_l
+    # The shoulder step seats against the arm underside. At the nominal stack,
+    # its head is 0.3 mm below the plate and the arm is 0.2 mm above the plate.
+    return [
+        cmd(
+            "solid.cylinder",
+            name=f"{body} head",
+            body_name=body,
+            base=[x, y, head_top - head_h],
+            diameter="front.cam_head_d",
+            height="front.cam_head_h",
+        ),
+        cmd(
+            "solid.cylinder",
+            name=f"{body} shoulder",
+            base=[x, y, head_top],
+            diameter="front.cam_shoulder_d",
+            height="front.cam_shoulder_l",
+            operation="join",
+            participants=[body],
+        ),
+        cmd(
+            "solid.cylinder",
+            name=f"{body} thread",
+            base=[x, y, st["arm_z"]],
+            diameter="front.cam_thread_d",
+            height="front.cam_thread_l",
+            operation="join",
+            participants=[body],
+        ),
+    ]
 
 
 def _eclip_z(body, x, y, z0):
@@ -487,14 +507,15 @@ def build(p, out):
     parts.update({f"hb101_arm_{s.lower()}": _arm(p, s) for s in ("L", "R")})
     parts["hb101_handle"] = _handle(p)
     st = _stations(p)
+    head_h = (
+        p.get("guide_head_d", DEFAULTS["guide_head_d"])
+        - p.get("guide_head_base_d", DEFAULTS["guide_head_base_d"])
+    ) / 2
+    screw_len = p.get("guide_screw_len", DEFAULTS["guide_screw_len"])
     for s, sign in (("L", -1), ("R", 1)):
         sl = s.lower()
-        parts[f"hb101_cam_eclip_{sl}"] = _eclip_z(
-            f"HB101_Cam_Eclip_{s}",
-            sign * DEFAULTS["pin_x"],
-            DEFAULTS["pin_y"],
-            DEFAULTS["pin_groove_z0"] + 0.02,
-        )
+        # Captive cam subassemblies are put together before chassis installation.
+        parts[f"hb101_cam_screw_{sl}"] = _cam_screw(p, s)
         parts[f"hb101_pivot_pin_{sl}"] = _pivot_pin(p, s)
         parts[f"hb101_pivot_eclip_{sl}"] = _eclip_z(
             f"HB101_Pivot_Eclip_{s}",
@@ -502,9 +523,8 @@ def build(p, out):
             DEFAULTS["bore_y"],
             12.18,
         )
-        # Modeled flush-below ISO 7046 M3 x 8 guide plate screws (fixed to chassis)
-        z_top = st[s]["plate_z"] + DEFAULTS["plate_t"]
-        csk_h = DEFAULTS["guide_csk_h"]
+        # Flush 90-degree ISO 7046 M3 x 8 guide screws, fixed to the chassis.
+        z_top = st[s]["plate_z"] + p.get("plate_t", DEFAULTS["plate_t"])
         for idx, sx in enumerate((st[s]["inner"], st[s]["outer"])):
             sbody = f"HB101_Guide_Screw_{s}_{idx}"
             parts[f"hb101_guide_screw_{sl}_{idx}"] = [
@@ -512,17 +532,17 @@ def build(p, out):
                     "solid.cone",
                     name=f"{sbody} head",
                     body_name=sbody,
-                    base=[sx, st[s]["boss_y"], z_top - csk_h],
-                    diameter=2.95,
-                    top_diameter=5.6,
-                    height=1.65,
+                    base=[sx, st[s]["boss_y"], z_top - head_h],
+                    diameter="front.guide_head_base_d",
+                    top_diameter="front.guide_head_d",
+                    height=head_h,
                 ),
                 cmd(
                     "solid.cylinder",
                     name=f"{sbody} shank",
-                    base=[sx, st[s]["boss_y"], z_top - DEFAULTS["guide_screw_len"]],
-                    diameter=2.45,
-                    height=DEFAULTS["guide_screw_len"] - csk_h,
+                    base=[sx, st[s]["boss_y"], z_top - screw_len],
+                    diameter="front.guide_shank_d",
+                    height=screw_len - head_h,
                     operation="join",
                     participants=[sbody],
                 ),

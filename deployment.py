@@ -72,7 +72,8 @@ DEFAULTS = {
     "dimple_d": 3.2,
     "dimple_depth": 1.2,
     "flange_y": 295.0,
-    "flange_bolt_in_x": 164.0,  # F5: inboard of MGN12 rail (185.5), clear below Z=20
+    "flange_bolt_in_x": 167.0,
+    "tab_inner_x": 162.0,
     "flange_bolt_out_x": 179.0,  # F5: 6.5 mm inboard of MGN12 rail edge (185.5)
     "beam_csk_d": 6.8,  # ISO 10642 M3 max dk=6.72 + 0.08 clr
     "beam_csk_h": 1.86,  # ISO 10642 M3 head height
@@ -115,6 +116,18 @@ DEFAULTS = {
     "hub_half_h": 5.8,  # hub half height about pivot_z (2.3 wall on Ø7 bore)
     "hub_front_dy": 6.0,  # hub front face forward of pivot_y
     "hub_rear_dy": 10.0,  # hub rear face behind pivot_y
+    "hub_flange_inboard": 8.0,  # bolted land inboard of the separate hub
+    "hub_flange_front_dy": 8.0,  # Y=34: clear the bore and preserve axial access
+    "hub_flange_rear": 16.0,  # rear mounting land behind the hub
+    "hub_flange_t": 3.0,  # 2.0 mm counterbore leaves 1.0 mm under the head
+    "hub_fit_clearance": 0.2,  # assembly clearance between hub and flat arm
+    "hub_screw_edge": 4.0,  # rear screw row inset from the flange edge
+    "hub_screw_pitch": 8.0,  # front-to-rear spacing of the two screw rows
+    "hub_screw_len": 6.0,  # M3 x 6: 1.0 mm flange shank + 5.0 mm arm thread
+    "hub_screw_head_d": 5.5,  # DIN 6912 M3 low-head socket cap
+    "hub_screw_head_h": 2.0,  # DIN 6912 M3 head height
+    "hub_cbore_d": 5.7,  # 0.2 mm diametral clearance on the low head
+    "hub_cut_stickout": 0.2,  # through-cut overtravel at both faces
     "pivot_bore_d": 7.0,
     "cross_front_dy": 24.6,  # crossbar front face forward of oem_hinge_y
     "cross_rear_dy": -4.6,  # crossbar rear face relative to oem_hinge_y (clears hinge sweep)
@@ -125,7 +138,7 @@ DEFAULTS = {
     "hinge_pad_offset_y": 8.2,  # hinge axis forward to the screw row (clears ears & clip)
     "pad_tap_d": 2.05,  # M2.5 tap drill
     "pad_tap_stickout": 0.3,  # tap drill start below the pad bottom
-    "pad_tap_depth": 4.7,  # stops at Z=15.0 (1.0 mm wall under pad top Z=16.0)
+    "pad_tap_depth": 5.6,  # through the 5.0 mm pad with 0.3 mm overtravel
     "yoke_r": 3.0,
     "hub_r": 2.5,
     # Pivot lug (F2: 2.2 mm saddle at Z=7.8..10.0, 0.80 mm floor clearance)
@@ -144,9 +157,9 @@ DEFAULTS = {
     "lug_csk_d": 5.7,  # ISO 7046 (DIN 965) M3 head max 5.6 + 0.1 clr
     "lug_csk_h": 1.65,  # ISO 7046 M3 head height (leaves 0.55 mm land in 2.2 saddle)
     "lug_screw_len": 5.0,  # M3 x 5: 2.8 mm thread in 3.0 mm MGN9C hole
-    # Pull beam (shifted to Y=301.8..307.3 to clear laptop_cradle rear lip)
-    "beam_y0": 301.8,
-    "beam_d": 5.5,
+    # 10 x 5 flat bar. Keep the rear leg mounting face at Y=307.3.
+    "beam_y0": 302.3,
+    "beam_d": 5.0,
     "beam_z0": 14.0,
     "beam_z1": 28.0,
     "beam_r": 1.5,
@@ -156,8 +169,17 @@ DEFAULTS = {
     "lip_front_d": 10.8,
     "lip_rear_cy": 266.0,
     "lip_rear_d": 2.8,
-    "lip_h": 3.4,
-    "lip_dz": 3.7,
+    "lip_h": 3.0,  # separate flat lip stock, seated on the sill top
+    "lip_dz": 3.5,  # sill_h / 2 + lip_h / 2
+    "lip_screw_xs": (-140.0, -60.0, 60.0, 140.0),
+    "lip_m25_clearance_d": 2.8,
+    "lip_m25_tap_d": 2.05,  # M2.5 tap drill
+    "lip_m25_csk_d": 5.9,  # ISO 10642 M2.5 max dk=5.88 + 0.02 clr
+    "lip_m25_csk_h": 1.69,
+    "lip_m12_clearance_d": 1.4,
+    "lip_m12_tap_d": 0.95,  # M1.2 x 0.25 tap drill for the narrow rear lip
+    "lip_m12_csk_d": 2.4,  # DIN 963 / ISO 2009 M1.2 max dk=2.3 + 0.1 clr
+    "lip_m12_csk_h": 0.75,
     "pocket_len": 47.0,
     "pocket_cy": 258.5,  # F8: widened/shifted to house angled pogo connector
     "pocket_dz": 1.0,
@@ -180,33 +202,19 @@ DEFAULTS = {
     "hinge_leaf_hole_d": 2.8,  # M2.5 clearance hole
     "hinge_leaf_csk_d": 5.9,  # ISO 10642 M2.5 max dk=5.88
     "hinge_leaf_csk_h": 1.69,  # leaves 0.51 mm cylindrical land in 2.2 mm strap
-    "hinge_screw_len": 6.0,  # M2.5 x 6: 3.8 mm thread engagement in Z=10.6..16.0 pad
+    "hinge_screw_len": 6.0,  # M2.5 x 6: 3.8 mm thread from Z=10.6 to 14.4
     "strap_gap": 0.0,  # F2: closed metal-to-metal contact with yoke pad
-    # F1 non-destructive laptop cradle + double-shear clevis + headed pin & E-clip
-    "cradle_inner_half_w": 156.95,  # DUO_WIDTH/2 (156.75) + 0.20 slip fit
-    "cradle_wall_t": 2.5,  # outer X=159.45 (3.05 mm inside MGN9 rail at 162.5)
-    "cradle_y0": 217.5,  # 1.1 mm clear behind P2 yoke pad rear face (216.4)
-    "cradle_y1": 300.9,  # 0.9 mm clear ahead of Pull-Beam (301.8)
-    "cradle_pan_z0": 14.0,
-    "cradle_pan_z1": 16.0,  # DUO_BOTTOM = 16.0
-    "cradle_lip_y0": 299.0,  # 0.1 mm clear behind Duo base rear (298.9)
-    "cradle_lip_z1": 21.0,  # 0.74 mm below Duo lid -164 deg sweep (21.74)
-    "cradle_side_z1": 19.5,  # 0.5 mm below P1 plate underside (20.0)
-    "cradle_ear_t": 2.2,
-    "cradle_ear_r": 3.7,
-    "cradle_ear_gap": 0.20,
-    "hinge_pin_d": 3.96,  # Ø4.0 H7 slip-fit clevis pin
-    "hinge_pin_bore_d": 4.0,
-    "hinge_pin_head_d": 6.0,
-    "hinge_pin_head_t": 1.2,
-    "hinge_groove_d": 3.2,  # DIN 6799 RS 3.2 groove diameter
-    "hinge_groove_w": 0.64,  # DIN 6799 RS 3.2 groove width
-    "hinge_pin_tip": 0.66,  # pin length outboard of groove
-    "eclip_od": 7.3,  # DIN 6799 RS 3.2 max OD
-    "eclip_t": 0.60,  # DIN 6799 RS 3.2 thickness
+    # OEM kickstand bracket envelope from 8df4fad, not a fabricated part.
+    "hinge_bracket_t": 2.0,
+    "hinge_bracket_r": 4.2,
+    "bracket_ear_gap": 0.25,
+    "bracket_bore_clr": 0.5,
+    "bracket_bridge_w": 2.8,
+    "bracket_bridge_h": 0.8,
+    "bracket_bridge_dz": 3.6,
 }
 
-# Moving parts only: 1 stage-1/drawer, 2 shuttle, 3 link+leaves+pins+screws, 4 cradle.
+# 1 drawer, 2 shuttle, 3 link and OEM leaves, 4 Duo and its OEM brackets.
 GROUPS = {
     "p1_carrier_plate_l": 1,
     "p1_carrier_plate_r": 1,
@@ -222,11 +230,8 @@ GROUPS = {
     "p2_twin_link": 3,
     "oem_leaf_l": 3,
     "oem_leaf_r": 3,
-    "hinge_pin_l": 3,
-    "hinge_pin_r": 3,
-    "hinge_eclip_l": 3,
-    "hinge_eclip_r": 3,
-    "laptop_cradle": 4,
+    "oem_bracket_l": 4,
+    "oem_bracket_r": 4,
     "stabilizer_foot_l": 1,
     "stabilizer_foot_r": 1,
 }
@@ -400,7 +405,21 @@ def build(p, out):
 
     parts = {}
 
-    # --- P1 carrier plates (CNC 6061, per side) ------------------------------
+    # --- P1 carrier plates (flat laser-cut 6061, per side) -------------------
+    def _stop_y(offset):
+        sign = "-" if offset < 0 else "+"
+        return f"{_r('mgn12_y0')} {sign} {abs(offset):g} mm"
+
+    # Y offsets are from mgn12_y0. Contact faces stay at Y=36.6/207.4 for
+    # stage 1 and Y=19.9/235.0 for stage 2. The 2 mm stage-1 stops clear the
+    # MGN12H carriage by 1 mm; the 5 mm stage-2 stops clear the spring boss.
+    # name, X datum, X offset, width, Y start/end/screw, thickness, fastener
+    stop_specs = (
+        ("s1_front", "dimple_x", 0.0, 6.4, 9.5, 16.6, 13.0, 2.0, "m25"),
+        ("s1_rear", "dimple_x", 0.0, 6.4, 187.4, 197.4, 192.4, 2.0, "m25"),
+        ("s2_front", "inner_rail_x", 7.25, 7.5, -5.5, -0.1, -2.6, 5.0, "m3"),
+        ("s2_rear", "inner_rail_x", 7.25, 4.5, 215.0, 225.0, 220.0, 5.0, "m3"),
+    )
     for side in ("l", "r"):
         s = sgn[side]
         body = f"P1-Carrier-Plate-{side.upper()}"
@@ -436,6 +455,25 @@ def build(p, out):
                 "P1 plate corners",
             ),
         ]
+        # A coplanar front ear supports the separate stage-2 front stop. The
+        # complete P1 part therefore remains one constant-thickness flat plate.
+        s2_x_e = f"{_r('inner_rail_x')} + 7.25 mm"
+        cmds.append(
+            _box(
+                None,
+                center=[
+                    _s(s2_x_e, s),
+                    _stop_y(-3.0),
+                    f"{plate_z0_e} + {_r('plate_t')} / 2",
+                ],
+                length="7.5 mm",
+                width="7 mm",
+                height=_r("plate_t"),
+                operation="join",
+                participants=[body],
+                name="P1 front stop ear",
+            )
+        )
         # MGN12 rail M3 tap row along rail_x
         cmds.append(
             _cyl(
@@ -493,68 +531,7 @@ def build(p, out):
                     name=f"{nm} dimple",
                 )
             )
-        # F7: Stage-1 positive hard stops contacting plunger boss (|X|=178.2..184.8, Y=200.7..207.3)
-        # Bottom Z=17.4 clears MGN12H carriage top (17.0) while engaging boss (Z=19.8)
-        for nm, sy0, sy1 in (
-            ("s1_front", 32.6, 36.6),  # stops at 200.6 (0.1 mm shy of boss at 164 mm)
-            ("s1_rear", 207.4, 211.4),  # stops at 207.4 (0.1 mm shy of boss at 0 mm)
-        ):
-            sx0, sx1 = sorted((s * 179.0, s * 184.0))
-            cmds.append(
-                _box(
-                    None,
-                    center=[
-                        (sx0 + sx1) / 2.0,
-                        (sy0 + sy1) / 2.0,
-                        (17.4 + plate_z0 + 0.2) / 2.0,
-                    ],
-                    length=sx1 - sx0,
-                    width=sy1 - sy0,
-                    height=(plate_z0 + 0.2) - 17.4,
-                    operation="join",
-                    participants=[body],
-                    name=f"Stop {nm}",
-                )
-            )
-        # F7: Stage-2 positive hard stops contacting MGN9C outer shoulder (|X|=172.0..176.5)
-        sx0, sx1 = sorted((s * 172.0, s * 176.5))
-        cmds.append(
-            _box(
-                None,
-                center=[(sx0 + sx1) / 2.0, 237.0, (12.0 + plate_z0 + 0.2) / 2.0],
-                length=sx1 - sx0,
-                width=4.0,  # Y=235.0..239.0 (stops MGN9C rear 234.89 at 185.99 mm)
-                height=(plate_z0 + 0.2) - 12.0,
-                operation="join",
-                participants=[body],
-                name="Stop s2_rear",
-            )
-        )
-        cmds.append(
-            _box(
-                None,
-                center=[(sx0 + sx1) / 2.0, 18.5, (plate_z0 + plate_z1) / 2.0],
-                length=sx1 - sx0,
-                width=4.0,  # tab Y=16.5..20.5 tying front stop into P1 plate
-                height=plate_z1 - plate_z0,
-                operation="join",
-                participants=[body],
-                name="Stop s2_front_tab",
-            )
-        )
-        cmds.append(
-            _box(
-                None,
-                center=[(sx0 + sx1) / 2.0, 18.2, (14.5 + plate_z0 + 0.2) / 2.0],
-                length=sx1 - sx0,
-                width=3.4,  # Y=16.5..19.9 (clears spring_boss Z<=13.5, stops MGN9C at 0 mm)
-                height=(plate_z0 + 0.2) - 14.5,
-                operation="join",
-                participants=[body],
-                name="Stop s2_front",
-            )
-        )
-        # F5: Rear M3 pull-beam flange tapped holes (both clear of MGN12 rail 185.5)
+        # F5: Rear M3 pull-beam end-tab tapped holes (both clear of MGN12 rail)
         for nm, xe in (
             ("in", _r("flange_bolt_in_x")),
             ("out", _r("flange_bolt_out_x")),
@@ -569,9 +546,176 @@ def build(p, out):
                     name=f"flange tap {nm}",
                 )
             )
+
+        for nm, datum, x_off, width, ya, yb, ys, thick, fastener in stop_specs:
+            x_e = _r(datum) if x_off == 0 else f"{_r(datum)} + {x_off:g} mm"
+            yc_off = round((ya + yb) / 2.0, 3)
+            stop_w = round(yb - ya, 3)
+            z0_e = f"{plate_z0_e} - {thick:g} mm"
+            stem = f"stop_{nm}_{side}"
+            screw_stem = f"{stem}_screw"
+            stop_cmds = [
+                _box(
+                    stem,
+                    center=[
+                        _s(x_e, s),
+                        _stop_y(yc_off),
+                        f"{plate_z0_e} - {thick / 2.0:g} mm",
+                    ],
+                    length=f"{width:g} mm",
+                    width=f"{stop_w:g} mm",
+                    height=f"{thick:g} mm",
+                    name=f"{nm} hard stop",
+                )
+            ]
+            if fastener == "m25":
+                # M2.5 x 6 from below: the flush head clamps the 2 mm stop and
+                # the thread engages the full 4 mm P1 plate.
+                cmds.append(
+                    _cyl(
+                        base=[_s(x_e, s), _stop_y(ys), tap_z0_e],
+                        diameter=_r("pad_tap_d"),
+                        height=tap_h_e,
+                        operation="cut",
+                        participants=[body],
+                        name=f"{nm} stop tap",
+                    )
+                )
+                stop_cmds.extend(
+                    [
+                        _cyl(
+                            base=[_s(x_e, s), _stop_y(ys), f"{z0_e} - 0.2 mm"],
+                            diameter=_r("hinge_leaf_hole_d"),
+                            height=f"{thick:g} mm + 0.4 mm",
+                            operation="cut",
+                            participants=[stem],
+                            name=f"{nm} stop screw hole",
+                        ),
+                        {
+                            "command": "solid.cone",
+                            "params": {
+                                "base": [_s(x_e, s), _stop_y(ys), z0_e],
+                                "diameter": _r("hinge_leaf_csk_d"),
+                                "top_diameter": _r("hinge_leaf_hole_d"),
+                                "height": _r("hinge_leaf_csk_h"),
+                                "operation": "cut",
+                                "participants": [stem],
+                                "name": f"{nm} stop csk",
+                            },
+                        },
+                    ]
+                )
+                parts[screw_stem] = [
+                    {
+                        "command": "solid.cone",
+                        "params": {
+                            "base": [_s(x_e, s), _stop_y(ys), z0_e],
+                            "diameter": f"{_r('hinge_leaf_csk_d')} - 0.1 mm",
+                            "top_diameter": "2.45 mm",
+                            "height": _r("hinge_leaf_csk_h"),
+                            "body_name": screw_stem,
+                            "name": f"{screw_stem} head",
+                        },
+                    },
+                    _cyl(
+                        base=[
+                            _s(x_e, s),
+                            _stop_y(ys),
+                            f"{z0_e} + {_r('hinge_leaf_csk_h')}",
+                        ],
+                        diameter="2.45 mm",
+                        height=f"{thick:g} mm - {_r('hinge_leaf_csk_h')}",
+                        operation="join",
+                        participants=[screw_stem],
+                        name=f"{screw_stem} shank",
+                    ),
+                    _cyl(
+                        base=[_s(x_e, s), _stop_y(ys), plate_z0_e],
+                        diameter="2.00 mm",
+                        height=f"{_r('hinge_screw_len')} - {thick:g} mm",
+                        operation="join",
+                        participants=[screw_stem],
+                        name=f"{screw_stem} thread",
+                    ),
+                ]
+            else:
+                # M3 x 8 from above: P1 has a clearance/countersink and the
+                # 5 mm stop has a through tap with 4 mm thread engagement.
+                cmds.extend(
+                    [
+                        _cyl(
+                            base=[_s(x_e, s), _stop_y(ys), tap_z0_e],
+                            diameter=_r("bolt_clearance"),
+                            height=tap_h_e,
+                            operation="cut",
+                            participants=[body],
+                            name=f"{nm} stop screw hole",
+                        ),
+                        {
+                            "command": "solid.cone",
+                            "params": {
+                                "base": [
+                                    _s(x_e, s),
+                                    _stop_y(ys),
+                                    f"{plate_z1_e} - {_r('beam_csk_h')}",
+                                ],
+                                "diameter": _r("bolt_clearance"),
+                                "top_diameter": _r("beam_csk_d"),
+                                "height": _r("beam_csk_h"),
+                                "operation": "cut",
+                                "participants": [body],
+                                "name": f"{nm} stop csk",
+                            },
+                        },
+                    ]
+                )
+                stop_cmds.append(
+                    _cyl(
+                        base=[_s(x_e, s), _stop_y(ys), f"{z0_e} - 0.5 mm"],
+                        diameter=_r("m3_tap_d"),
+                        height=f"{thick:g} mm + 1 mm",
+                        operation="cut",
+                        participants=[stem],
+                        name=f"{nm} stop tap",
+                    )
+                )
+                parts[screw_stem] = [
+                    {
+                        "command": "solid.cone",
+                        "params": {
+                            "base": [
+                                _s(x_e, s),
+                                _stop_y(ys),
+                                f"{plate_z1_e} - {_r('beam_csk_h')}",
+                            ],
+                            "diameter": "2.95 mm",
+                            "top_diameter": f"{_r('beam_csk_d')} - 0.1 mm",
+                            "height": _r("beam_csk_h"),
+                            "body_name": screw_stem,
+                            "name": f"{screw_stem} head",
+                        },
+                    },
+                    _cyl(
+                        base=[_s(x_e, s), _stop_y(ys), plate_z0_e],
+                        diameter="2.95 mm",
+                        height=f"{plate_z1_e} - {_r('beam_csk_h')} - ({plate_z0_e})",
+                        operation="join",
+                        participants=[screw_stem],
+                        name=f"{screw_stem} shank",
+                    ),
+                    _cyl(
+                        base=[_s(x_e, s), _stop_y(ys), f"{z0_e} + 1 mm"],
+                        diameter="2.45 mm",
+                        height=f"{plate_z0_e} - ({z0_e}) - 1 mm",
+                        operation="join",
+                        participants=[screw_stem],
+                        name=f"{screw_stem} thread",
+                    ),
+                ]
+            parts[stem] = stop_cmds
         parts[f"p1_carrier_plate_{side}"] = cmds
 
-    # --- P2 twin link (U-frame yoke, one part) -------------------------------
+    # --- P2 twin link (flat plate + bolted precision hubs) -------------------
     body = "P2-Twin-Link"
     half_len = _loc(p, "yoke_half_len")
     arm_in = _loc(p, "yoke_arm_in")
@@ -583,12 +727,36 @@ def build(p, out):
     cross_y0 = hy - _loc(p, "cross_front_dy")
     cross_y1 = hy + _loc(p, "cross_rear_dy")
     arm_y1 = cross_y1
-    ear_r = _loc(p, "cradle_ear_r")
-    pad_z0 = hz - pad_half_h  # 10.6
-    pad_z1 = hz + ear_r  # 16.0
-    pad_zm = (pad_z0 + pad_z1) / 2.0
+    pad_z0 = hz - pad_half_h
+    pad_z1 = pad_z0 + bar_h
     pad_y0 = hy - _loc(p, "pad_front_dy")
     pad_y1 = hy + _loc(p, "pad_rear_dy")
+
+    # The separate hub fits in an open bay. Its rear flange and the matching
+    # flat land start at Y=34, beyond the Ø7 bore envelope (maximum Y=29.5),
+    # so the bearing and shoulder bolt retain axial access from inboard.
+    hub_clear = _loc(p, "hub_fit_clearance")
+    hub_flange_x0 = arm_in - _loc(p, "hub_flange_inboard")
+    hub_flange_y0 = pivot_y + _loc(p, "hub_flange_front_dy")
+    hub_flange_y1 = hub_y1 + _loc(p, "hub_flange_rear")
+    hub_bay_x = arm_in - hub_clear
+    hub_bay_y1 = hub_y1 + hub_clear
+    hub_flange_t = _loc(p, "hub_flange_t")
+    flange_z1 = pad_z1 + hub_flange_t
+    screw_head_z0 = flange_z1 - _loc(p, "hub_screw_head_h")
+    screw_thread_z0 = screw_head_z0 - _loc(p, "hub_screw_len")
+    screw_xs = (
+        ("in", (hub_flange_x0 + hub_bay_x) / 2.0),
+        ("out", (arm_in + half_len) / 2.0),
+    )
+    screw_ys = (
+        (
+            "front",
+            hub_flange_y1 - _loc(p, "hub_screw_edge") - _loc(p, "hub_screw_pitch"),
+        ),
+        ("rear", hub_flange_y1 - _loc(p, "hub_screw_edge")),
+    )
+
     cmds = [
         _box(
             body,
@@ -612,51 +780,67 @@ def build(p, out):
     arm_bodies = []
     for side in ("l", "r"):
         s = sgn[side]
-        xa_in, xa_out = s * arm_in, s * half_len
-        x0, x1 = min(xa_in, xa_out), max(xa_in, xa_out)
+        x0, x1 = sorted((s * arm_in, s * half_len))
+        lx0, lx1 = sorted((s * hub_flange_x0, s * hub_bay_x))
+        bx0, bx1 = sorted((s * hub_flange_x0, s * half_len))
         arm = f"Yoke arm {side.upper()}"
-        arm_bodies.append(arm)
+        land = f"Hub land {side.upper()}"
+        bridge = f"Hub bridge {side.upper()}"
+        arm_bodies.extend((arm, land, bridge))
         cmds += [
             _box(
                 arm,
-                center=[(x0 + x1) / 2.0, (pivot_y + arm_y1) / 2.0, bar_cz],
+                center=[
+                    (x0 + x1) / 2.0,
+                    (hub_bay_y1 + arm_y1) / 2.0,
+                    bar_cz,
+                ],
                 length=x1 - x0,
-                width=arm_y1 - pivot_y,
+                width=arm_y1 - hub_bay_y1,
                 height=_r("yoke_bar_h"),
                 name=arm,
             ),
             _fillet(
                 arm,
-                _v_edges(x0, x1, pivot_y, arm_y1, bar_cz),
+                _v_edges(x0, x1, hub_bay_y1, arm_y1, bar_cz),
                 _loc(p, "yoke_r"),
                 f"{arm} corners",
             ),
-        ]
-        hub = f"Yoke hub {side.upper()}"
-        arm_bodies.append(hub)
-        cmds += [
             _box(
-                hub,
-                center=[(x0 + x1) / 2.0, (pivot_y + hub_y1) / 2.0, pivot_z],
-                length=x1 - x0,
-                width=hub_y1 - pivot_y,
-                height=f"{2 * hub_h} mm",
-                name=hub,
+                land,
+                center=[
+                    (lx0 + lx1) / 2.0,
+                    (hub_flange_y0 + hub_flange_y1) / 2.0,
+                    bar_cz,
+                ],
+                length=lx1 - lx0,
+                width=hub_flange_y1 - hub_flange_y0,
+                height=_r("yoke_bar_h"),
+                name=land,
             ),
             _fillet(
-                hub,
-                [[x0, hub_y1, pivot_z], [x1, hub_y1, pivot_z]],
-                _loc(p, "hub_r"),
-                f"{hub} corners",
+                land,
+                _v_edges(lx0, lx1, hub_flange_y0, hub_flange_y1, bar_cz),
+                _loc(p, "pad_r"),
+                f"{land} corners",
             ),
-            _cyl(
-                base=[x0, pivot_y, pivot_z],
-                axis=[1.0, 0.0, 0.0],
-                diameter=f"2 * {_r('hub_half_h')}",
-                height=f"{x1 - x0} mm",
-                operation="join",
-                participants=[hub],
-                name=f"{hub} nose",
+            _box(
+                bridge,
+                center=[
+                    (bx0 + bx1) / 2.0,
+                    (hub_bay_y1 + hub_flange_y1) / 2.0,
+                    bar_cz,
+                ],
+                length=bx1 - bx0,
+                width=hub_flange_y1 - hub_bay_y1,
+                height=_r("yoke_bar_h"),
+                name=bridge,
+            ),
+            _fillet(
+                bridge,
+                _v_edges(bx0, bx1, hub_bay_y1, hub_flange_y1, bar_cz),
+                _loc(p, "pad_r"),
+                f"{bridge} corners",
             ),
         ]
     for side in ("l", "r"):
@@ -670,11 +854,11 @@ def build(p, out):
                 center=[
                     _s(f"{_r('hinge_span')} / 2", s),
                     (pad_y0 + pad_y1) / 2.0,
-                    f"{_r('oem_hinge_z')} + ({_r('cradle_ear_r')} - {_r('yoke_pad_half_h')}) / 2",
+                    f"{_r('oem_hinge_z')} - {_r('yoke_pad_half_h')} + {_r('yoke_bar_h')} / 2",
                 ],
                 length=f"2 * {_r('pad_half_w')}",
                 width=pad_y1 - pad_y0,
-                height=f"{_r('cradle_ear_r')} + {_r('yoke_pad_half_h')}",
+                height=_r("yoke_bar_h"),
                 name=pad,
             ),
             _fillet(
@@ -684,29 +868,16 @@ def build(p, out):
                     px + _loc(p, "pad_half_w"),
                     pad_y0,
                     pad_y1,
-                    pad_zm,
+                    bar_cz,
                 ),
                 _loc(p, "pad_r"),
                 f"{pad} corners",
             ),
         ]
     cmds.append(_combine(body, arm_bodies, "Yoke fuse"))
-    # Rear pivot bores (Ø7 H7 for iglidur GFM-0507-05, M4 shoulder bolt)
-    bore_len = 2 * (half_len - arm_in) + 2.0
-    for side in ("l", "r"):
-        s = sgn[side]
-        cmds.append(
-            _cyl(
-                base=[s * (arm_in - 1.0), pivot_y, pivot_z],
-                axis=[s, 0.0, 0.0],
-                diameter=_r("pivot_bore_d"),
-                height=f"{bore_len} mm",
-                operation="cut",
-                participants=[body],
-                name=f"{'L' if s < 0 else 'R'} pivot bore",
-            )
-        )
-    # Hinge pad M2.5 tap holes (OEM leaf screws pass through)
+
+    # Through tap pilots remain visible in the flat-pattern DXF. The OEM
+    # M2.5 x 6 screws still stop at Z=14.4, below the pad top Z=15.6.
     for side in ("l", "r"):
         s = sgn[side]
         for nm, dsp in (("inner", -1.0), ("outer", 1.0)):
@@ -728,9 +899,154 @@ def build(p, out):
                     name=f"{'L' if s < 0 else 'R'} pad tap {nm}",
                 )
             )
+
+    # Four M3 through-tap pilots per side; the screw tips finish flush at the
+    # arm underside rather than protruding into the 3.6 mm floor clearance.
+    hub_stickout = _loc(p, "hub_cut_stickout")
+    for side in ("l", "r"):
+        s = sgn[side]
+        for xm_nm, hx in screw_xs:
+            for ym_nm, hy_screw in screw_ys:
+                cmds.append(
+                    _cyl(
+                        base=[s * hx, hy_screw, pad_z0 - hub_stickout],
+                        diameter=_r("m3_tap_d"),
+                        height=f"{bar_h + 2 * hub_stickout} mm",
+                        operation="cut",
+                        participants=[body],
+                        name=f"{side} hub tap {xm_nm} {ym_nm}",
+                    )
+                )
     parts["p2_twin_link"] = cmds
 
-    # --- Pivot lugs (bolted under the MGN9C carriages) -----------------------
+    # Separate machined hubs retain the original Ø7 H7 bearing seats and pivot
+    # axis. Four flush DIN 6912 M3 x 6 screws clamp each rear flange to the arm.
+    bore_len = half_len - arm_in + 2 * hub_clear
+    for side in ("l", "r"):
+        s = sgn[side]
+        hub = f"pivot_hub_{side}"
+        flange = f"{hub}_flange"
+        x0, x1 = sorted((s * arm_in, s * half_len))
+        fx0, fx1 = sorted((s * hub_flange_x0, s * half_len))
+        flange_zm = (pad_z1 + flange_z1) / 2.0
+        cmds = [
+            _box(
+                hub,
+                center=[
+                    (x0 + x1) / 2.0,
+                    (pivot_y + hub_y1) / 2.0,
+                    pivot_z,
+                ],
+                length=x1 - x0,
+                width=hub_y1 - pivot_y,
+                height=f"2 * {_r('hub_half_h')}",
+                name="Hub block",
+            ),
+            _fillet(
+                hub,
+                [[x0, hub_y1, pivot_z], [x1, hub_y1, pivot_z]],
+                _loc(p, "hub_r"),
+                "Hub rear corners",
+            ),
+            _cyl(
+                base=[x0, pivot_y, pivot_z],
+                axis=[1.0, 0.0, 0.0],
+                diameter=f"2 * {_r('hub_half_h')}",
+                height=f"{x1 - x0} mm",
+                operation="join",
+                participants=[hub],
+                name="Hub nose",
+            ),
+            _box(
+                flange,
+                center=[
+                    (fx0 + fx1) / 2.0,
+                    (hub_flange_y0 + hub_flange_y1) / 2.0,
+                    flange_zm,
+                ],
+                length=fx1 - fx0,
+                width=hub_flange_y1 - hub_flange_y0,
+                height=f"{hub_flange_t} mm",
+                name="Hub mounting flange",
+            ),
+            _fillet(
+                flange,
+                _v_edges(
+                    fx0,
+                    fx1,
+                    hub_flange_y0,
+                    hub_flange_y1,
+                    flange_zm,
+                ),
+                _loc(p, "hub_r"),
+                "Hub flange corners",
+            ),
+            _combine(hub, [flange], "Hub flange fuse"),
+            _cyl(
+                base=[s * (arm_in - hub_clear), pivot_y, pivot_z],
+                axis=[s, 0.0, 0.0],
+                diameter=_r("pivot_bore_d"),
+                height=f"{bore_len} mm",
+                operation="cut",
+                participants=[hub],
+                name="Pivot bearing bore",
+            ),
+        ]
+        for xm_nm, hx in screw_xs:
+            for ym_nm, hy_screw in screw_ys:
+                bx = s * hx
+                cmds += [
+                    _cyl(
+                        base=[bx, hy_screw, screw_head_z0],
+                        diameter=_r("hub_cbore_d"),
+                        height=f"{_loc(p, 'hub_screw_head_h') + hub_stickout} mm",
+                        operation="cut",
+                        participants=[hub],
+                        name=f"Hub counterbore {xm_nm} {ym_nm}",
+                    ),
+                    _cyl(
+                        base=[bx, hy_screw, pad_z1 - hub_stickout],
+                        diameter=_r("bolt_clearance"),
+                        height=f"{screw_head_z0 - pad_z1 + 2 * hub_stickout} mm",
+                        operation="cut",
+                        participants=[hub],
+                        name=f"Hub screw clearance {xm_nm} {ym_nm}",
+                    ),
+                ]
+                sbody = f"hub_screw_{side}_{xm_nm}_{ym_nm}"
+                parts[sbody] = [
+                    _cyl(
+                        sbody,
+                        base=[bx, hy_screw, screw_head_z0],
+                        diameter=_r("hub_screw_head_d"),
+                        height=_r("hub_screw_head_h"),
+                        name=f"{sbody} head",
+                    ),
+                    _cyl(
+                        base=[bx, hy_screw, pad_z1],
+                        diameter="2.95 mm",
+                        height=f"{screw_head_z0 - pad_z1} mm",
+                        operation="join",
+                        participants=[sbody],
+                        name=f"{sbody} shank",
+                    ),
+                    _cyl(
+                        base=[bx, hy_screw, screw_thread_z0],
+                        diameter="2.45 mm",
+                        height=f"{pad_z1 - screw_thread_z0} mm",
+                        operation="join",
+                        participants=[sbody],
+                        name=f"{sbody} thread",
+                    ),
+                ]
+        parts[hub] = cmds
+
+    # --- Pivot lugs (precision L-brackets bolted to MGN9C) -------------------
+    # Keep each saddle/ear as one machined part: the 2.2 mm under-carriage
+    # stack cannot accept another bolted joint without losing floor clearance.
+    # The separate lugs retain four real M3 fasteners and the coaxial pivot hole.
+    # Install those screws on the bench before chassis insertion; the 0.8 mm
+    # floor gap is a running clearance, not a screwdriver access gap.
     sad_w = _loc(p, "lug_saddle_w")
     m9cl = _loc(p, "mgn9c_l")
     m9cy0 = _loc(p, "mgn9c_y0")
@@ -892,15 +1208,17 @@ def build(p, out):
         )
         parts[f"pivot_lug_{side}"] = cmds
 
-    # --- Pull beam (rear crossbar behind the stowed laptop) ------------------
+    # --- Pull beam (standard bar and screw-mounted flat end tabs) ------------
     body = "Pull-Beam"
     by0 = _loc(p, "beam_y0")
     bz0 = _loc(p, "beam_z0")
     bz1 = _loc(p, "beam_z1")
-    bx_out = plate_x1
     tab_y0 = by0 - _loc(p, "tab_fwd")
     tab_z0 = plate_z1
-    bzmid = (bz0 + bz1) / 2.0
+    tab_z0_e = plate_z1_e
+    tab_z1_e = _r("beam_z1")
+    tab_t_e = f"{tab_z1_e} - ({tab_z0_e})"
+    tab_zmid = (tab_z0 + bz1) / 2.0
     cmds = [
         _box(
             body,
@@ -911,81 +1229,67 @@ def build(p, out):
             ],
             length=f"2 * ({_r('rail_x')} + {_r('plate_out_margin')})",
             width=_r("beam_d"),
-            height=f"{bz1 - bz0} mm",
+            height=f"{plate_z1_e} - {_r('beam_z0')}",
             name="Beam bar",
         ),
-        _fillet(
-            body,
-            _v_edges(-bx_out, bx_out, by0, by0 + _loc(p, "beam_d"), bzmid),
-            _loc(p, "beam_r"),
-            "Beam bar corners",
-        ),
     ]
-    tab_bodies = []
     for side in ("l", "r"):
         s = sgn[side]
-        tab = f"Beam tab {side.upper()}"
-        tab_bodies.append(tab)
-        x0 = min(s * plate_x0, s * plate_x1)
-        x1 = max(s * plate_x0, s * plate_x1)
-        cmds += [
+        tab = f"pull_beam_tab_{side}"
+        x0, x1 = sorted((s * _loc(p, "tab_inner_x"), s * plate_x1))
+        tab_cmds = [
             _box(
                 tab,
                 corner=[
-                    _s(f"{_r('inner_rail_x')} - {_r('plate_in_margin')}", s)
-                    if s > 0
-                    else f"-({_r('rail_x')} + {_r('plate_out_margin')})",
+                    x0,
                     f"{_r('beam_y0')} - {_r('tab_fwd')}",
-                    plate_z1_e,
+                    tab_z0_e,
                 ],
-                length=plate_len_e,
+                length=x1 - x0,
                 width=f"{_r('tab_fwd')} + {_r('beam_d')}",
-                height=f"{_r('beam_z1')} - ({plate_z1_e})",
+                height=tab_t_e,
                 name=tab,
             ),
             _fillet(
                 tab,
-                _v_edges(x0, x1, tab_y0, by0 + _loc(p, "beam_d"), (tab_z0 + bz1) / 2.0),
+                _v_edges(x0, x1, tab_y0, by0 + _loc(p, "beam_d"), tab_zmid),
                 _loc(p, "beam_r"),
                 f"{tab} corners",
             ),
         ]
-    cmds.append(_combine(body, tab_bodies, "Beam fuse"))
-    for side in ("l", "r"):
-        s = sgn[side]
-        # F5: ISO 10642 M3 x 8 countersunk bolts into tapped P1 plate (both clear of MGN12)
+        # Existing beam_screw stems clamp each flat tab to the tapped P1 plate.
         for nm, xe in (
             ("in", _r("flange_bolt_in_x")),
             ("out", _r("flange_bolt_out_x")),
         ):
             bx_e = _s(xe, s)
-            cmds.append(
-                _cyl(
-                    base=[bx_e, _r("flange_y"), f"{plate_z1_e} - 0.5 mm"],
-                    diameter=_r("bolt_clearance"),
-                    height=f"{_r('beam_z1')} - ({plate_z1_e}) + 1 mm",
-                    operation="cut",
-                    participants=[body],
-                    name=f"Beam bolt {side} {nm}",
-                )
-            )
-            cmds.append(
-                {
-                    "command": "solid.cone",
-                    "params": {
-                        "base": [
-                            bx_e,
-                            _r("flange_y"),
-                            f"{_r('beam_z1')} - {_r('beam_csk_h')}",
-                        ],
-                        "diameter": _r("bolt_clearance"),
-                        "top_diameter": _r("beam_csk_d"),
-                        "height": _r("beam_csk_h"),
-                        "operation": "cut",
-                        "participants": [body],
-                        "name": f"Beam bolt csk {side} {nm}",
+            tab_cmds.extend(
+                [
+                    _cyl(
+                        base=[bx_e, _r("flange_y"), f"{tab_z0_e} - 0.5 mm"],
+                        diameter=_r("bolt_clearance"),
+                        height=f"{tab_t_e} + 1 mm",
+                        operation="cut",
+                        participants=[tab],
+                        name=f"Beam bolt {side} {nm}",
+                    ),
+                    {
+                        "command": "solid.cone",
+                        "params": {
+                            "base": [
+                                bx_e,
+                                _r("flange_y"),
+                                f"{tab_z1_e} - {_r('beam_csk_h')}",
+                            ],
+                            "diameter": _r("bolt_clearance"),
+                            "top_diameter": _r("beam_csk_d"),
+                            "height": _r("beam_csk_h"),
+                            "operation": "cut",
+                            "participants": [tab],
+                            "name": f"Beam bolt csk {side} {nm}",
+                        },
                     },
-                }
+                ]
             )
             sbody = f"Beam-Screw-{side.upper()}-{nm}"
             parts[f"beam_screw_{side}_{nm}"] = [
@@ -995,7 +1299,7 @@ def build(p, out):
                         "base": [
                             bx_e,
                             _r("flange_y"),
-                            f"{_r('beam_z1')} - {_r('beam_csk_h')}",
+                            f"{tab_z1_e} - {_r('beam_csk_h')}",
                         ],
                         "diameter": "2.95 mm",
                         "top_diameter": f"{_r('beam_csk_d')} - 0.1 mm",
@@ -1005,23 +1309,107 @@ def build(p, out):
                     },
                 },
                 _cyl(
-                    base=[bx_e, _r("flange_y"), plate_z1_e],
+                    base=[bx_e, _r("flange_y"), tab_z0_e],
                     diameter="2.95 mm",
-                    height=f"{_r('beam_z1')} - {_r('beam_csk_h')} - ({plate_z1_e})",
+                    height=f"{tab_z1_e} - {_r('beam_csk_h')} - ({tab_z0_e})",
                     operation="join",
                     participants=[sbody],
                     name=f"{sbody} shank",
                 ),
                 _cyl(
                     base=[bx_e, _r("flange_y"), plate_z0_e],
-                    diameter="2.45 mm",  # M3 minor diameter inside Ø2.5 P1 tap hole
-                    height=f"{_r('plate_t')}",
+                    diameter="2.45 mm",
+                    height=f"{plate_z1_e} - ({plate_z0_e})",
                     operation="join",
                     participants=[sbody],
                     name=f"{sbody} thread",
                 ),
             ]
-        # F6: Rear M3 tap holes for retractable stabilizer glide legs
+
+        # One rear screw per tab clamps the standard bar. Its smaller ISO 7046
+        # head fits the tab without breaking the rear edge.
+        bar_x_e = _s(
+            f"{_r('rail_x')} + {_r('plate_out_margin')} - 8 mm",
+            s,
+        )
+        bar_y_e = f"{_r('beam_y0')} + 2 mm"
+        tab_cmds.extend(
+            [
+                _cyl(
+                    base=[bar_x_e, bar_y_e, f"{tab_z0_e} - 0.5 mm"],
+                    diameter=_r("bolt_clearance"),
+                    height=f"{tab_t_e} + 1 mm",
+                    operation="cut",
+                    participants=[tab],
+                    name=f"Bar bolt {side}",
+                ),
+                {
+                    "command": "solid.cone",
+                    "params": {
+                        "base": [
+                            bar_x_e,
+                            bar_y_e,
+                            f"{tab_z1_e} - {_r('lug_csk_h')}",
+                        ],
+                        "diameter": _r("bolt_clearance"),
+                        "top_diameter": _r("lug_csk_d"),
+                        "height": _r("lug_csk_h"),
+                        "operation": "cut",
+                        "participants": [tab],
+                        "name": f"Bar bolt csk {side}",
+                    },
+                },
+            ]
+        )
+        cmds.append(
+            _cyl(
+                base=[bar_x_e, bar_y_e, f"{_r('beam_z0')} - 0.5 mm"],
+                diameter=_r("m3_tap_d"),
+                height=f"{plate_z1_e} - {_r('beam_z0')} + 1 mm",
+                operation="cut",
+                participants=[body],
+                name=f"Bar tap {side}",
+            )
+        )
+        screw_stem = f"pull_beam_bar_screw_{side}"
+        parts[screw_stem] = [
+            {
+                "command": "solid.cone",
+                "params": {
+                    "base": [
+                        bar_x_e,
+                        bar_y_e,
+                        f"{tab_z1_e} - {_r('lug_csk_h')}",
+                    ],
+                    "diameter": "2.95 mm",
+                    "top_diameter": f"{_r('lug_csk_d')} - 0.1 mm",
+                    "height": _r("lug_csk_h"),
+                    "body_name": screw_stem,
+                    "name": f"{screw_stem} head",
+                },
+            },
+            _cyl(
+                base=[bar_x_e, bar_y_e, tab_z0_e],
+                diameter="2.95 mm",
+                height=f"{tab_z1_e} - {_r('lug_csk_h')} - ({tab_z0_e})",
+                operation="join",
+                participants=[screw_stem],
+                name=f"{screw_stem} shank",
+            ),
+            _cyl(
+                base=[bar_x_e, bar_y_e, plate_z0_e],
+                diameter="2.45 mm",
+                height=f"{plate_z1_e} - ({plate_z0_e})",
+                operation="join",
+                participants=[screw_stem],
+                name=f"{screw_stem} thread",
+            ),
+        ]
+        parts[tab] = tab_cmds
+
+    # Keep the established rear-face stabilizer bolt pattern unchanged.
+    for side in ("l", "r"):
+        s = sgn[side]
         for bi, bx in enumerate(DEFAULTS["stab_bolt_xs"]):
             cmds.append(
                 _cyl(
@@ -1188,9 +1576,11 @@ def build(p, out):
                 )
         parts[f"mgn9c_carriage_{side}"] = m9c_cmds
 
-    # --- Dock sill (document features 333-337) -------------------------------
+    # --- Dock sill: flat plate with separate screw-retained flat lips --------
     body = "Dock-sill"
-    parts["dock_sill"] = [
+    sill_bottom = p["sill_cz"] - p["sill_h"] / 2.0
+    sill_top = p["sill_cz"] + p["sill_h"] / 2.0
+    sill_cmds = [
         _box(
             body,
             center=[0.0, _r("sill_cy"), _r("sill_cz")],
@@ -1198,26 +1588,6 @@ def build(p, out):
             width=_r("sill_d"),
             height=_r("sill_h"),
             name="Dock-sill",
-        ),
-        _box(
-            None,
-            center=[0.0, _r("lip_front_cy"), f"{_r('sill_cz')} + {_r('lip_dz')}"],
-            length=_r("sill_len"),
-            width=_r("lip_front_d"),
-            height=_r("lip_h"),
-            operation="join",
-            participants=[body],
-            name="Front retaining lip",
-        ),
-        _box(
-            None,
-            center=[0.0, _r("lip_rear_cy"), f"{_r('sill_cz')} + {_r('lip_dz')}"],
-            length=_r("sill_len"),
-            width=_r("lip_rear_d"),
-            height=_r("lip_h"),
-            operation="join",
-            participants=[body],
-            name="Rear retaining lip",
         ),
         _box(
             None,
@@ -1230,6 +1600,62 @@ def build(p, out):
             name="Connector pocket",
         ),
     ]
+    for stem, cy_key, d_key, screw_key in (
+        ("dock_lip_front", "lip_front_cy", "lip_front_d", "lip_m25"),
+        ("dock_lip_rear", "lip_rear_cy", "lip_rear_d", "lip_m12"),
+    ):
+        cy = _loc(p, cy_key)
+        clearance_d = _loc(p, f"{screw_key}_clearance_d")
+        tap_d = _loc(p, f"{screw_key}_tap_d")
+        csk_d = _loc(p, f"{screw_key}_csk_d")
+        csk_h = _loc(p, f"{screw_key}_csk_h")
+        lip_cmds = [
+            _box(
+                stem,
+                center=[0.0, _r(cy_key), f"{_r('sill_cz')} + {_r('lip_dz')}"],
+                length=_r("sill_len"),
+                width=_r(d_key),
+                height=_r("lip_h"),
+                name=stem,
+            )
+        ]
+        for i, x in enumerate(p["lip_screw_xs"]):
+            lip_cmds.append(
+                _cyl(
+                    base=[x, cy, sill_top - 0.1],
+                    diameter=tap_d,
+                    height=_loc(p, "lip_h") + 0.2,
+                    operation="cut",
+                    participants=[stem],
+                    name=f"{stem} tap {i + 1}",
+                )
+            )
+            sill_cmds.append(
+                _cyl(
+                    base=[x, cy, sill_bottom - 0.1],
+                    diameter=clearance_d,
+                    height=p["sill_h"] + 0.2,
+                    operation="cut",
+                    participants=[body],
+                    name=f"{stem} clearance {i + 1}",
+                )
+            )
+            sill_cmds.append(
+                {
+                    "command": "solid.cone",
+                    "params": {
+                        "base": [x, cy, sill_bottom],
+                        "diameter": csk_d,
+                        "top_diameter": clearance_d,
+                        "height": csk_h,
+                        "operation": "cut",
+                        "participants": [body],
+                        "name": f"{stem} flush csk {i + 1}",
+                    },
+                }
+            )
+        parts[stem] = lip_cmds
+    parts["dock_sill"] = sill_cmds
 
     # --- F8: Compliant pogo-pin contact envelope (Mill-Max 854/855 class) ----
     # Oriented normal to Duo base front face at Deploy step 220 so the contact
@@ -1332,7 +1758,8 @@ def build(p, out):
         },
     ]
 
-    # --- OEM stand leaves (F1/F2: clamped to pad Z=10.6, Ø4.0 pin bore) -----
+    # OEM stand leaves clamp directly to the flat link. The factory hinge
+    # barrel represents the complete internal pivot, not a new clevis pin.
     strap_y_e = f"{_r('oem_hinge_y')} - {_r('hinge_pad_offset_y')}"
     strap_z1_e = f"{_r('oem_hinge_z')} - {_r('yoke_pad_half_h')} - {_r('strap_gap')}"
     strap_z0_e = f"{strap_z1_e} - {_r('hinge_leaf_t')}"
@@ -1415,20 +1842,6 @@ def build(p, out):
                 participants=[body],
                 name="Leaf barrel",
             ),
-            # Pierce barrel Ø4.0 H7 for clevis hinge pin (F1)
-            _cyl(
-                base=[
-                    f"{hx_e} - {_r('hinge_barrel_len')} / 2 - 0.5 mm",
-                    _r("oem_hinge_y"),
-                    _r("oem_hinge_z"),
-                ],
-                axis=[1.0, 0.0, 0.0],
-                diameter=_r("hinge_pin_bore_d"),
-                height=f"{_r('hinge_barrel_len')} + 1.0 mm",
-                operation="cut",
-                participants=[body],
-                name="Leaf barrel pin bore",
-            ),
         ]
         for nm, dsp in (("inner", -1.0), ("outer", 1.0)):
             sx_e = _s(
@@ -1493,238 +1906,78 @@ def build(p, out):
             ]
         parts[f"oem_leaf_{side}"] = cmds
 
-    # --- F1 non-destructive laptop cradle (Group 4, integral clevis ears) ----
-    c_in = _loc(p, "cradle_inner_half_w")
-    c_t = _loc(p, "cradle_wall_t")
-    c_out = c_in + c_t
-    c_y0 = _loc(p, "cradle_y0")
-    c_y1 = _loc(p, "cradle_y1")
-    c_pz0 = _loc(p, "cradle_pan_z0")
-    c_pz1 = _loc(p, "cradle_pan_z1")
-    c_ly0 = _loc(p, "cradle_lip_y0")
-    c_lz1 = _loc(p, "cradle_lip_z1")
-    c_sz1 = _loc(p, "cradle_side_z1")
-    ear_t = _loc(p, "cradle_ear_t")
-    ear_r = _loc(p, "cradle_ear_r")
-    ear_gap = _loc(p, "cradle_ear_gap")
-    b_len = _loc(p, "hinge_barrel_len")
-    cbody = "Laptop-Cradle"
-    ccmds = [
-        _box(
-            cbody,
-            center=[0.0, (c_y0 + c_y1) / 2.0, (c_pz0 + c_pz1) / 2.0],
-            length=2.0 * c_out,
-            width=c_y1 - c_y0,
-            height=c_pz1 - c_pz0,
-            name="Cradle pan",
-        ),
-        _box(
-            None,
-            center=[0.0, (c_ly0 + c_y1) / 2.0, (c_pz0 + c_lz1) / 2.0],
-            length=2.0 * c_in,  # stop inboard of P1-Carrier-Plate (|X|=158.0)
-            width=c_y1 - c_ly0,
-            height=c_lz1 - c_pz0,
-            operation="join",
-            participants=[cbody],
-            name="Cradle rear heel lip",
-        ),
-    ]
-    for side in ("l", "r"):
-        s = sgn[side]
-        sx0, sx1 = sorted((s * c_in, s * c_out))
-        ccmds.append(
+        # The two factory ears rotate with the laptop, not with the link.
+        body = f"OEM hinge bracket {side.upper()}"
+        half_gap = f"({_r('hinge_barrel_len')} / 2 + {_r('bracket_ear_gap')})"
+        half_width = f"({half_gap} + {_r('hinge_bracket_t')})"
+        parts[f"oem_bracket_{side}"] = [
             _box(
-                None,
-                center=[(sx0 + sx1) / 2.0, (c_y0 + c_y1) / 2.0, (c_pz0 + c_sz1) / 2.0],
-                length=c_t,
-                width=c_y1 - c_y0,
-                height=c_sz1 - c_pz0,
-                operation="join",
-                participants=[cbody],
-                name=f"Cradle side rail {side.upper()}",
-            )
-        )
-        # Removable 3M micro-suction / Command strip recess on pan top
-        ccmds.append(
-            _box(
-                None,
-                center=[s * 60.0, 260.0, c_pz1 - 0.15],
-                length=60.0,
-                width=20.0,
-                height=0.35,
-                operation="cut",
-                participants=[cbody],
-                name=f"Cradle pad recess {side.upper()}",
-            )
-        )
-        # Clearances through the pan for rotating barrel, E-clip, and pin head
-        in_lo = hinge_span / 2.0 - b_len / 2.0 - ear_gap - ear_t
-        out_lo = hinge_span / 2.0 + b_len / 2.0 + ear_gap
-        slot_y0 = c_y0 - 0.1
-        slot_y1 = hy + ear_r + 0.3
-        for slot_nm, x_lo_abs, x_hi_abs in (
-            (
-                "barrel",
-                hinge_span / 2.0 - b_len / 2.0 - ear_gap,
-                hinge_span / 2.0 + b_len / 2.0 + ear_gap,
+                body,
+                center=[
+                    hx_e,
+                    _r("oem_hinge_y"),
+                    f"{_r('oem_hinge_z')} + {_r('bracket_bridge_dz')}",
+                ],
+                length=f"2 * {half_width}",
+                width=_r("bracket_bridge_w"),
+                height=_r("bracket_bridge_h"),
+                name="OEM bracket bridge",
             ),
-            (
-                "eclip",
-                in_lo - _loc(p, "hinge_groove_w") - _loc(p, "hinge_pin_tip") - 0.2,
-                in_lo,
-            ),
-            (
-                "head",
-                out_lo + ear_t,
-                out_lo + ear_t + _loc(p, "hinge_pin_head_t") + 0.3,
-            ),
-        ):
-            sx_lo, sx_hi = sorted((s * x_lo_abs, s * x_hi_abs))
-            ccmds.append(
-                _box(
-                    None,
-                    center=[
-                        (sx_lo + sx_hi) / 2.0,
-                        (slot_y0 + slot_y1) / 2.0,
-                        (c_pz0 + c_pz1) / 2.0,
-                    ],
-                    length=sx_hi - sx_lo,
-                    width=slot_y1 - slot_y0,
-                    height=c_pz1 - c_pz0 + 0.4,
-                    operation="cut",
-                    participants=[cbody],
-                    name=f"Cradle {slot_nm} relief {side.upper()}",
-                )
-            )
-        # Integral double-shear clevis ears straddling the leaf barrel
-        for nm, lo_abs in (("in", in_lo), ("out", out_lo)):
-            x_start = s * lo_abs if s > 0 else -(lo_abs + ear_t)
-            x_mid = x_start + ear_t / 2.0
-            ccmds.append(
+            *[
                 _cyl(
-                    base=[x_start, _r("oem_hinge_y"), _r("oem_hinge_z")],
-                    axis=[1.0, 0.0, 0.0],
-                    diameter=2.0 * ear_r,
-                    height=ear_t,
+                    base=[x, _r("oem_hinge_y"), _r("oem_hinge_z")],
+                    axis=[1, 0, 0],
+                    diameter=f"2 * {_r('hinge_bracket_r')}",
+                    height=_r("hinge_bracket_t"),
                     operation="join",
-                    participants=[cbody],
-                    name=f"Cradle ear {side.upper()} {nm}",
+                    participants=[body],
+                    name=f"OEM bracket ear {i}",
                 )
-            )
-            ccmds.append(
-                _box(
-                    None,
-                    center=[x_mid, hy, (hz + c_pz0 + 0.5) / 2.0],
-                    length=ear_t,
-                    width=2.0 * ear_r,
-                    height=(c_pz0 + 0.5) - hz,
-                    operation="join",
-                    participants=[cbody],
-                    name=f"Cradle ear neck {side.upper()} {nm}",
+                for i, x in enumerate(
+                    (f"{hx_e} - {half_width}", f"{hx_e} + {half_gap}"), 1
                 )
-            )
-        bore_x0 = in_lo - 0.5 if s > 0 else -(out_lo + ear_t + 0.5)
-        bore_len = b_len + 2.0 * ear_gap + 2.0 * ear_t + 1.0
-        ccmds.append(
+            ],
             _cyl(
-                base=[bore_x0, _r("oem_hinge_y"), _r("oem_hinge_z")],
-                axis=[1.0, 0.0, 0.0],
-                diameter=_r("hinge_pin_bore_d"),
-                height=bore_len,
+                base=[f"{hx_e} - {half_width}", _r("oem_hinge_y"), _r("oem_hinge_z")],
+                axis=[1, 0, 0],
+                diameter=f"2 * {_r('hinge_barrel_r')} + {_r('bracket_bore_clr')}",
+                height=f"2 * {half_width}",
                 operation="cut",
-                participants=[cbody],
-                name=f"Cradle clevis bore {side.upper()}",
-            )
+                participants=[body],
+                name="OEM bracket bore",
+            ),
+        ]
+
+    sill = parts["dock_sill"]
+    mounts = p["sill_mounts"]
+    sill.append(
+        {
+            "command": "solid.combine",
+            "params": {
+                "target": "Dock-sill",
+                "tools": [f"deployment_sill_mounts_{i}" for i in range(len(mounts))],
+                "keep_tools": True,
+                "operation": "cut",
+                "name": "Deck pad clearance holes",
+            },
+        }
+    )
+    for i, (x, y, z, h) in enumerate(mounts):
+        head = _loc(p, "beam_csk_d")
+        depth = (head - p["bolt_clearance"]) / 2
+        sill.append(
+            {
+                "command": "solid.cone",
+                "params": {
+                    "base": [x, y, z + h - depth],
+                    "diameter": _r("bolt_clearance"),
+                    "top_diameter": _r("beam_csk_d"),
+                    "height": depth,
+                    "operation": "cut",
+                    "participants": ["Dock-sill"],
+                    "name": f"Flush deck mount {i + 1}",
+                },
+            }
         )
-        # Headed Ø3.96 clevis pin + DIN 6799 RS 3.2 groove (Group 3)
-        head_t = _loc(p, "hinge_pin_head_t")
-        g_w = _loc(p, "hinge_groove_w")
-        tip_l = _loc(p, "hinge_pin_tip")
-        span_ears = b_len + 2.0 * ear_gap + 2.0 * ear_t  # 8.60 mm
-        pbody = f"Hinge-Pin-{side.upper()}"
-        # Head on outboard end, groove + tip on inboard end
-        in_face_abs = in_lo  # 70.70
-        out_face_abs = out_lo + ear_t  # 79.30
-        if s > 0:
-            x_head = out_face_abs
-            x_shaft = in_face_abs
-            x_groove = in_face_abs - g_w
-            x_tip = x_groove - tip_l
-        else:
-            x_head = -(out_face_abs + head_t)
-            x_shaft = -out_face_abs
-            x_groove = -in_face_abs
-            x_tip = -in_face_abs + g_w
-        parts[f"hinge_pin_{side}"] = [
-            _cyl(
-                pbody,
-                base=[x_head, _r("oem_hinge_y"), _r("oem_hinge_z")],
-                axis=[1.0, 0.0, 0.0],
-                diameter=_r("hinge_pin_head_d"),
-                height=head_t,
-                name="Pin head",
-            ),
-            _cyl(
-                base=[x_shaft, _r("oem_hinge_y"), _r("oem_hinge_z")],
-                axis=[1.0, 0.0, 0.0],
-                diameter=_r("hinge_pin_d"),
-                height=span_ears,
-                operation="join",
-                participants=[pbody],
-                name="Pin shaft",
-            ),
-            _cyl(
-                base=[x_groove, _r("oem_hinge_y"), _r("oem_hinge_z")],
-                axis=[1.0, 0.0, 0.0],
-                diameter=_r("hinge_groove_d"),
-                height=g_w,
-                operation="join",
-                participants=[pbody],
-                name="Pin RS3.2 groove",
-            ),
-            _cyl(
-                base=[x_tip, _r("oem_hinge_y"), _r("oem_hinge_z")],
-                axis=[1.0, 0.0, 0.0],
-                diameter=_r("hinge_pin_d"),
-                height=tip_l,
-                operation="join",
-                participants=[pbody],
-                name="Pin tip",
-            ),
-        ]
-        # DIN 6799 RS 3.2 E-clip seated in the groove (Group 3)
-        ec_t = _loc(p, "eclip_t")
-        ec_x = x_groove + (g_w - ec_t) / 2.0
-        ebody = f"Hinge-Eclip-{side.upper()}"
-        parts[f"hinge_eclip_{side}"] = [
-            _cyl(
-                ebody,
-                base=[ec_x, _r("oem_hinge_y"), _r("oem_hinge_z")],
-                axis=[1.0, 0.0, 0.0],
-                diameter=_r("eclip_od"),
-                height=ec_t,
-                name="E-clip body",
-            ),
-            _cyl(
-                base=[ec_x - 0.1, _r("oem_hinge_y"), _r("oem_hinge_z")],
-                axis=[1.0, 0.0, 0.0],
-                diameter=_r("hinge_groove_d"),
-                height=ec_t + 0.2,
-                operation="cut",
-                participants=[ebody],
-                name="E-clip bore",
-            ),
-            _box(
-                None,
-                center=[ec_x + ec_t / 2.0, hy, hz + 2.5],
-                length=ec_t + 0.2,
-                width=2.9,  # narrower than 3.2 mm groove for radial snap retention
-                height=4.0,
-                operation="cut",
-                participants=[ebody],
-                name="E-clip mouth",
-            ),
-        ]
-    parts["laptop_cradle"] = ccmds
 
     return parts

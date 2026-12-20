@@ -8,6 +8,11 @@ import sys
 from pathlib import Path
 from typing import Any
 
+import dock_stock
+import keyboard_stock
+import pivot_stock
+import slide_stock
+from fabrication import FAB
 from solidcraft import OUT, ROOT
 
 BASELINE_PATH = ROOT / "interference_baseline.json"
@@ -28,8 +33,8 @@ MECHANICAL_BODIES = [
     "HB101_Guide_Screw_R_1",
     "HB101_Arm_L",
     "HB101_Arm_R",
-    "HB101_Cam_Eclip_L",
-    "HB101_Cam_Eclip_R",
+    "hb101_cam_screw_l",
+    "hb101_cam_screw_r",
     "HB101_Pivot_Pin_L",
     "HB101_Pivot_Pin_R",
     "HB101_Pivot_Eclip_L",
@@ -65,11 +70,8 @@ MECHANICAL_BODIES = [
     "Contact envelope",
     "OEM hinge leaf L",
     "OEM hinge leaf R",
-    "Laptop-Cradle",
-    "Hinge-Pin-L",
-    "Hinge-Pin-R",
-    "Hinge-Eclip-L",
-    "Hinge-Eclip-R",
+    "OEM hinge bracket L",
+    "OEM hinge bracket R",
     "Hinge-Screw-L-inner",
     "Hinge-Screw-L-outer",
     "Hinge-Screw-R-inner",
@@ -86,6 +88,19 @@ MECHANICAL_BODIES = [
     "Duo lid",
 ]
 
+# New fabricated pieces use their stem as the body name. Legacy bodies
+# retain their display names (e.g. P1-Carrier-Plate-L).
+_legacy = {
+    name.lower().replace("-", "_").replace(" ", "_") for name in MECHANICAL_BODIES
+}
+_new_parts = FAB.keys() | pivot_stock.GROUPS.keys() | slide_stock.GROUPS.keys()
+MECHANICAL_BODIES.extend(sorted(_new_parts - _legacy))
+
+
+def _occurrences(stems):
+    return [f"{stem}:1" for stem in stems]
+
+
 # Stock HIWIN rail and carriage envelopes are modeled as solid bounding boxes,
 # so each carriage box intentionally encloses its matching rail box.
 HIWIN_ENVELOPE_PAIRS = [
@@ -100,7 +115,8 @@ STRICT_ZERO: dict[str, set[tuple[str, str]]] = {
     "static_stowed": {
         ("OEM hinge leaf L", "P2-Twin-Link"),
         ("OEM hinge leaf R", "P2-Twin-Link"),
-        ("Laptop-Cradle", "P2-Twin-Link"),
+        ("OEM hinge bracket L", "P2-Twin-Link"),
+        ("OEM hinge bracket R", "P2-Twin-Link"),
         ("Duo base", "P2-Twin-Link"),
         ("Duo lid", "P2-Twin-Link"),
         ("P2-Twin-Link", "Pull-Beam"),
@@ -118,7 +134,8 @@ STRICT_ZERO: dict[str, set[tuple[str, str]]] = {
     "static_deployed": {
         ("OEM hinge leaf L", "P2-Twin-Link"),
         ("OEM hinge leaf R", "P2-Twin-Link"),
-        ("Laptop-Cradle", "P2-Twin-Link"),
+        ("OEM hinge bracket L", "P2-Twin-Link"),
+        ("OEM hinge bracket R", "P2-Twin-Link"),
         ("Duo base", "P2-Twin-Link"),
         ("Duo lid", "P2-Twin-Link"),
         ("P2-Twin-Link", "Pull-Beam"),
@@ -128,12 +145,15 @@ STRICT_ZERO: dict[str, set[tuple[str, str]]] = {
     "motion_deploy_link": {
         ("oem_leaf_l:1", "p2_twin_link:1"),
         ("oem_leaf_r:1", "p2_twin_link:1"),
-        ("laptop_cradle:1", "p2_twin_link:1"),
+        ("oem_bracket_l:1", "p2_twin_link:1"),
+        ("oem_bracket_r:1", "p2_twin_link:1"),
         ("duo_base:1", "p2_twin_link:1"),
         ("duo_lid:1", "p2_twin_link:1"),
         ("p2_twin_link:1", "pull_beam:1"),
     },
     "motion_deploy_beam": {
+        ("oem_bracket_l:1", "oem_leaf_l:1"),
+        ("oem_bracket_r:1", "oem_leaf_r:1"),
         ("duo_base:1", "pull_beam:1"),
         ("duo_lid:1", "pull_beam:1"),
     },
@@ -227,6 +247,11 @@ def extract_deck_plates(name: str, result: dict[str, Any]) -> dict[str, float]:
 
 
 def measure_all() -> dict[str, dict[str, float]]:
+    link = _occurrences(k for k, g in pivot_stock.GROUPS.items() if g == 3)
+    shuttle = _occurrences(k for k, g in pivot_stock.GROUPS.items() if g == 2)
+    drawer = _occurrences(slide_stock.GROUPS)
+    brackets = ["oem_bracket_l:1", "oem_bracket_r:1"]
+    dock = _occurrences(dock_stock.FAB)
     stowed_results = run_cli(
         STOWED_DESIGN,
         [
@@ -243,15 +268,12 @@ def measure_all() -> dict[str, dict[str, float]]:
                 "command": "motion.interference",
                 "params": {
                     "study": "Deploy",
-                    "occurrences": ["p2_twin_link:1"],
+                    "occurrences": ["p2_twin_link:1", *link],
                     "against": [
+                        *brackets,
+                        *drawer,
                         "oem_leaf_l:1",
                         "oem_leaf_r:1",
-                        "laptop_cradle:1",
-                        "hinge_pin_l:1",
-                        "hinge_pin_r:1",
-                        "hinge_eclip_l:1",
-                        "hinge_eclip_r:1",
                         "duo_base:1",
                         "duo_lid:1",
                         "pull_beam:1",
@@ -270,15 +292,19 @@ def measure_all() -> dict[str, dict[str, float]]:
                         "pull_beam:1",
                         "stabilizer_foot_l:1",
                         "stabilizer_foot_r:1",
+                        *drawer,
+                        "oem_leaf_l:1",
+                        "oem_leaf_r:1",
                     ],
                     "against": [
+                        *brackets,
                         "duo_base:1",
                         "duo_lid:1",
                         "lower_rl:1",
                         "lower_rr:1",
                     ],
                     "samples": 100,
-                    "budget_s": 30,
+                    "budget_s": 120,
                 },
             },
             {
@@ -287,6 +313,8 @@ def measure_all() -> dict[str, dict[str, float]]:
                     "study": "Deploy",
                     "occurrences": ["lower_rl:1", "lower_rr:1"],
                     "against": [
+                        *shuttle,
+                        *brackets,
                         "mgn9c_carriage_l:1",
                         "mgn9c_carriage_r:1",
                         "pivot_lug_l:1",
@@ -326,8 +354,8 @@ def measure_all() -> dict[str, dict[str, float]]:
                         "hb101_handle:1",
                         "hb101_arm_l:1",
                         "hb101_arm_r:1",
-                        "hb101_cam_eclip_l:1",
-                        "hb101_cam_eclip_r:1",
+                        "hb101_cam_screw_l:1",
+                        "hb101_cam_screw_r:1",
                         "hb101_pivot_pin_l:1",
                         "hb101_pivot_pin_r:1",
                         "hb101_pivot_eclip_l:1",
@@ -341,8 +369,12 @@ def measure_all() -> dict[str, dict[str, float]]:
                 "command": "motion.interference",
                 "params": {
                     "study": "Deploy",
-                    "occurrences": ["subframe:1"],
+                    "occurrences": [*_occurrences(keyboard_stock.FAB), *dock],
                     "against": [
+                        *drawer,
+                        *link,
+                        *shuttle,
+                        *brackets,
                         "duo_base:1",
                         "duo_lid:1",
                         "p1_carrier_plate_l:1",

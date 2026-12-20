@@ -53,6 +53,16 @@ def stations(p):
     p["guides"] += [
         [s * p["spring_x"], p["spring_y"], z, p["spring_height"]] for s in (-1, 1)
     ]
+    p["sill_mounts"] = [
+        [
+            sign * p[key],
+            p["sill_cy"] + p["sill_bolt_dy"],
+            p["sill_cz"] - p["sill_h"] / 2 - p["sill_insert_depth"],
+            p["sill_insert_depth"] + p["sill_h"],
+        ]
+        for sign in (-1, 1)
+        for key in ("sill_pad_inner_x", "sill_pad_outer_x")
+    ]
 
 
 def pin(name, x, y, z, d, h):
@@ -148,6 +158,7 @@ def master(p, change=None):
     commands += [envelope("master")]
     commands += pattern(p, "master", "bosses", "bolt_clearance")
     commands += pattern(p, "master", "guides", "insert_d")
+    commands += pattern(p, "master", "sill_mounts", "bolt_clearance")
     commands += hardware.key_pins(p, "master")
     commands.extend(floor_pins(p, "master"))
     commands.extend(subframe_pins(p, "master"))

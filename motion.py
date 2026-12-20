@@ -7,6 +7,8 @@ from scipy.optimize import root
 
 import deployment
 import front
+import pivot_stock
+import slide_stock
 from hardware import DUO_BOTTOM, DUO_FRONT, LID_AXIS, LOWER_T
 from solidcraft import cmd
 
@@ -31,7 +33,12 @@ def handle(chassis, p):
     grip = "hb101_handle:1"
     f = front.DEFAULTS
     height = (
-        p["base_z"] + p["floor_t"] + p["guide_height"] + f["plate_t"] + f["arm_t"] / 2
+        p["base_z"]
+        + p["floor_t"]
+        + p["guide_height"]
+        + f["plate_t"]
+        + f["arm_clearance"]
+        + f["arm_t"] / 2
     )
     ops = [
         joint(
@@ -89,7 +96,7 @@ def handle(chassis, p):
         ops.append(
             cmd(
                 "joint.rigid_group",
-                occurrences=[f"hb101_arm_{side}:1", f"hb101_cam_eclip_{side}:1"],
+                occurrences=[f"hb101_arm_{side}:1", f"hb101_cam_screw_{side}:1"],
             )
         )
     ops.append(
@@ -140,11 +147,17 @@ def dock_angles(p, d, travel):
 
 
 def mechanism(parts, p):
-    groups = {**deployment.GROUPS, "duo_base": 4, "duo_lid": 5}
+    groups = {
+        **deployment.GROUPS,
+        **slide_stock.GROUPS,
+        **pivot_stock.GROUPS,
+        "duo_base": 4,
+        "duo_lid": 5,
+    }
     members = defaultdict(list)
     for part in parts:
         if part.stem.startswith(
-            ("hb101_handle", "hb101_arm_", "hb101_cam_eclip_", "hb101_pivot_")
+            ("hb101_handle", "hb101_arm_", "hb101_cam_screw_", "hb101_pivot_")
         ):
             continue
         members[groups.get(part.stem, 0)].append(part.stem + ":1")

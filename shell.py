@@ -135,7 +135,6 @@ DEFAULTS = {
     # Dock slot in the rear roof (Dock-sill 317.8 x 26.8 centred y 254, z 78).
     "dock_slot_z1": 95.0,
     # Sill pads under the dock slot (x = +/-45 / +/-123 stations).
-    "pad_x": (45.0, 123.0),
     "pad_w": 12.0,
     "pad_y0": 234.5,
     "pad_y1": 265.0,
@@ -1248,8 +1247,9 @@ def build(p: dict, out) -> dict:
         # Sill pads under the dock slot, cantilevered from its north edge.
         py0, py1 = _prm(p, "pad_y0"), _prm(p, "pad_y1")
         pz0, pz1 = _prm(p, "pad_z0"), seat_z
-        for px in _prm(p, "pad_x"):
-            x = sgn * px
+        for x, bolt_y, bolt_z, bolt_h in p["sill_mounts"]:
+            if x * sgn < 0:
+                continue
             deck = _fuse(
                 deck,
                 _boxc(
@@ -1267,6 +1267,7 @@ def build(p: dict, out) -> dict:
                     _prm(p, "pad_web_top") - pz0,
                 ),
             )
+            deck = _cut(deck, _cyl_z(x, bolt_y, bolt_z, p["sill_insert_d"] / 2, bolt_h))
         _assert_one(deck, f"{side} sill pads")
 
         # Joinery lug bores through the centre columns.
