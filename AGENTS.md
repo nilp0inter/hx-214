@@ -7,6 +7,22 @@ regenerated from `params/master_params.json`.
 Read `README.md` first for the architecture overview. This file covers the
 working rules.
 
+## Product requirements
+
+Before changing the design, read [REQUIREMENTS.md](REQUIREMENTS.md) and
+[DECISIONS.md](DECISIONS.md). Identify the affected requirement and decision
+IDs. Compare the proposed change with their acceptance checks, not just the
+current CAD. A missing detail in a stock model is not a missing product part.
+
+- Preserve accepted interfaces during cost, weight and manufacturing changes.
+  In particular, keep the Duo factory kickstand hinges. Do not add a tray.
+- If a change conflicts with a requirement or reopens a rejected alternative,
+  stop before editing. Explain the conflict by ID and obtain explicit approval.
+- Record approved changes in both documents. Keep existing IDs and link any
+  superseded decision to its replacement. Never weaken a check to fit the CAD.
+- Report the affected IDs, checks performed and outstanding physical tests.
+  A collision-free model does not prove fit, strength or electrical function.
+
 ## Environment
 
 - Nix devshell only. Run commands with `direnv exec . <cmd>` (or enter the
@@ -52,7 +68,8 @@ working rules.
 | `assembly_main.sc` | Generated. Never hand-edit. |
 | `exports/` | Generated STEP and PNG. Git-ignored. |
 | `.build/` | Intermediates and stress-test artifacts. Git-ignored. |
-| `*.py` | The only hand-edited source, plus this file and `README.md`. |
+| `*.py` | Hand-edited CAD generators and verification tools. |
+| `REQUIREMENTS.md`, `DECISIONS.md` | Product constraints and the reasons for accepted designs. |
 
 Generated files carry no manual changes. Editing one by hand is lost on the
 next rebuild.

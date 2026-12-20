@@ -8,7 +8,7 @@ working position.
 The model is not a copy of the MSX. The silhouette, thin nose, tucked
 underside, and single continuous top surface come from it. The internals are
 modern: an [Ultimate Hacking Keyboard UHK 60 v2](https://uhk.io) (both halves
-with the Key Cluster and Trackball modules), a YubiKey on each front shoulder,
+with the Key Cluster and TrackPoint controls), a YubiKey on each front shoulder,
 and an [ASUS Zenbook Duo 2024](https://www.asus.com/laptops/for-home/zenbook/zenbook-duo-2024-ux8406/)
 that deploys from the rear on linear rails.
 
@@ -17,6 +17,9 @@ that deploys from the rear on linear rails.
 ## Status
 
 Working parametric model. Not yet manufacturing-ready.
+
+See the [product requirements](REQUIREMENTS.md) for acceptance checks and
+the [design decisions](DECISIONS.md) for the reasons behind the design.
 
 - The two-stage laptop deployment and the grip motion are solved and animated.
 
@@ -38,7 +41,8 @@ find the build system, architecture rules, and verification workflow in
 | Parameter | Value | Meaning |
 |---|---:|---|
 | `width` × `depth` | 436 × 308 mm | Planform envelope |
-| `key_pitch_deg` | 4.1° | Common keyboard inclination |
+| `key_pitch_deg` | 4.1° | Base inclination before the deck rotation |
+| `deck_pitch` | 2.5° | Additional deck rotation |
 | `tent_l_deg` / `tent_r_deg` | 7° / 6.12° | Tenting per half |
 | `splay_l_deg` / `splay_r_deg` | 10° / 9.4° | Outward rotation per half |
 | `stage1_stroke` | 164 mm | Drawer slide travel (derived from detents) |
