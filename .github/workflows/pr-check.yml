@@ -1,0 +1,48 @@
+name: PR Check
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: pr-check-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Nix
+        uses: DeterminateSystems/nix-installer-action@main
+
+      - name: Cache Nix store
+        uses: DeterminateSystems/magic-nix-cache-action@main
+
+      - name: Cache uv packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/uv
+          key: uv-${{ runner.os }}-${{ hashFiles('uv.lock') }}
+          restore-keys: |
+            uv-${{ runner.os }}-
+
+      - name: Sync Python environment
+        run: nix develop .#ci --command uv sync --locked
+
+      - name: Lint and type-check Python
+        run: |
+          nix develop .#ci --command ruff check -- ./*.py
+          nix develop .#ci --command ruff format --check -- ./*.py
+          nix develop .#ci --command pyright --project .
+
+      - name: Rebuild CAD from parameters
+        run: nix develop .#ci --command uv run build.py
+
+      - name: Run interference regression gate
+        run: nix develop .#ci --command uv run check.py

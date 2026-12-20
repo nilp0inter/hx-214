@@ -1,0 +1,84 @@
+name: Release Shots
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+concurrency:
+  group: release-shots
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Install Nix
+        uses: DeterminateSystems/nix-installer-action@main
+
+      - name: Cache Nix store
+        uses: DeterminateSystems/magic-nix-cache-action@main
+
+      - name: Cache uv packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/uv
+          key: uv-${{ runner.os }}-${{ hashFiles('uv.lock') }}
+          restore-keys: |
+            uv-${{ runner.os }}-
+
+      - name: Sync Python environment
+        run: nix develop .#ci --command uv sync --locked
+
+      - name: Rebuild CAD and render gallery shots
+        run: |
+          nix develop .#ci --command uv run build.py
+          nix develop .#ci --command uv run shots.py
+
+      - name: Upload shots and STEP exports to release
+        if: github.event_name == 'release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          gh release upload "$RELEASE_TAG" \
+            images/*.png \
+            exports/assembly_main.step \
+            exports/deployed.step \
+            --clobber
+
+      - name: Commit updated shots to default branch
+        env:
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          tmp_dir=$(mktemp -d)
+          cp images/*.png "$tmp_dir/"
+
+          git fetch origin "$DEFAULT_BRANCH"
+          git checkout -B "$DEFAULT_BRANCH" "origin/$DEFAULT_BRANCH"
+          cp "$tmp_dir"/*.png images/
+
+          if git diff --quiet -- images/; then
+            echo "Shots unchanged; skipping commit."
+            exit 0
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add images/*.png
+          if [ -n "$RELEASE_TAG" ]; then
+            msg="chore(images): update gallery shots for ${RELEASE_TAG}"
+          else
+            msg="chore(images): update gallery shots"
+          fi
+          git commit -m "$msg"
+          git push origin "$DEFAULT_BRANCH"

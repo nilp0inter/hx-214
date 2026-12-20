@@ -99,21 +99,16 @@ DEFAULTS = {
     "hub_front_dy": 6.0,  # hub front face forward of pivot_y
     "hub_rear_dy": 10.0,  # hub rear face behind pivot_y
     "pivot_bore_d": 7.0,
-    "cross_front_dy": 13.0,  # crossbar front face forward of oem_hinge_y
-    "cross_rear_dy": 7.0,  # crossbar rear face behind oem_hinge_y
+    "cross_front_dy": 24.6,  # crossbar front face forward of oem_hinge_y
+    "cross_rear_dy": -4.6,  # crossbar rear face relative to oem_hinge_y (clears hinge sweep)
     "pad_half_w": 8.0,  # hinge pad half width about +/-hinge_span/2
     "pad_front_dy": 12.5,  # pad front face forward of oem_hinge_y
-    "pad_rear_dy": 6.5,  # pad rear face behind oem_hinge_y
+    "pad_rear_dy": -4.6,  # pad rear face relative to oem_hinge_y (clears hinge sweep)
     "pad_r": 1.5,
     "hinge_pad_offset_y": 6.5,  # hinge axis forward to the screw row
     "pad_tap_d": 2.05,  # M2.5 tap drill
     "pad_tap_stickout": 0.3,  # tap drill start below the pad bottom
     "pad_tap_depth": 8.0,
-    "neck_slot_half_w": 2.2,
-    "neck_slot_y0": 215.5,
-    "neck_slot_y1": 229.0,
-    "neck_slot_dz0": -0.6,  # slot bottom relative to oem_hinge_z
-    "neck_slot_top_clr": 0.5,  # slot top above the pad top
     "yoke_r": 3.0,
     "hub_r": 2.5,
     # Pivot lug
@@ -484,9 +479,13 @@ def build(p, out):
     cmds = [
         _box(
             body,
-            center=[0.0, f"{_r('oem_hinge_y')} - 3 mm", _r("oem_hinge_z")],
+            center=[
+                0.0,
+                f"{_r('oem_hinge_y')} + ({_r('cross_rear_dy')} - {_r('cross_front_dy')}) / 2",
+                _r("oem_hinge_z"),
+            ],
             length=f"2 * {_r('yoke_half_len')}",
-            width=f"{_loc(p, 'cross_front_dy') + _loc(p, 'cross_rear_dy')} mm",
+            width=f"{_r('cross_front_dy')} + {_r('cross_rear_dy')}",
             height=f"{2 * arm_h} mm",
             name="Yoke crossbar",
         ),
@@ -585,7 +584,7 @@ def build(p, out):
                 name=f"{'L' if s < 0 else 'R'} pivot bore",
             )
         )
-    # Hinge pad M2.5 tap holes (OEM leaf screws pass through) + neck slots
+    # Hinge pad M2.5 tap holes (OEM leaf screws pass through)
     for side in ("l", "r"):
         s = sgn[side]
         for nm, dsp in (("inner", -1.0), ("outer", 1.0)):
@@ -607,27 +606,6 @@ def build(p, out):
                     name=f"{'L' if s < 0 else 'R'} pad tap {nm}",
                 )
             )
-        slot_h_e = (
-            f"{_r('hinge_bracket_r')} + {_r('neck_slot_top_clr')} - "
-            f"{_r('neck_slot_dz0')}"
-        )
-        slot_dy = (_loc(p, "neck_slot_y0") + _loc(p, "neck_slot_y1")) / 2.0 - hy
-        cmds.append(
-            _box(
-                None,
-                center=[
-                    _s(f"{_r('hinge_span')} / 2", s),
-                    f"{_r('oem_hinge_y')} + {slot_dy} mm",
-                    f"{_r('oem_hinge_z')} + {_r('neck_slot_dz0')} + ({slot_h_e}) / 2",
-                ],
-                length=f"2 * {_r('neck_slot_half_w')}",
-                width=f"{_r('neck_slot_y1')} - {_r('neck_slot_y0')}",
-                height=f"({slot_h_e})",
-                operation="cut",
-                participants=[body],
-                name=f"{'L' if s < 0 else 'R'} neck slot",
-            )
-        )
     parts["p2_twin_link"] = cmds
 
     # --- Pivot lugs (bolted under the MGN9C carriages) -----------------------

@@ -5,9 +5,7 @@
     let
       system = "x86_64-linux";
       pkgs = nixpkgs.legacyPackages.${system};
-    in
-    {
-      devShells.${system}.default = pkgs.mkShellNoCC {
+      baseShell = {
         packages = with pkgs; [
           solidcraft
           python314
@@ -22,6 +20,14 @@
         LD_LIBRARY_PATH = pkgs.lib.makeLibraryPath (with pkgs; [
           stdenv.cc.cc.lib libGL expat libX11 libxcb libSM libICE libXext zlib
         ]);
+      };
+    in
+    {
+      devShells.${system} = {
+        default = pkgs.mkShellNoCC baseShell;
+        ci = pkgs.mkShellNoCC (baseShell // {
+          VK_DRIVER_FILES = "${pkgs.mesa}/share/vulkan/icd.d/lvp_icd.x86_64.json";
+        });
       };
     };
 }

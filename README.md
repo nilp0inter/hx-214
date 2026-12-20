@@ -19,7 +19,6 @@ that deploys from the rear on linear rails.
 Working parametric model. Not yet manufacturing-ready.
 
 - The two-stage laptop deployment and the grip motion are solved and animated.
-- Two hardware interferences remain (see [Known limitations](#known-limitations)).
 
 ## Gallery
 
@@ -47,10 +46,6 @@ find the build system, architecture rules, and verification workflow in
 
 ## Known limitations
 
-- **Inherited E11 interferences.** The OEM hinge hardware intersects the
-  P2 twin-link, and the spring bosses intersect the shuttle hardware. Both
-  pairs exist in the E11 prototype this project rebuilds. They are preserved
-  deliberately and need a design decision before manufacturing.
 - **No internal wiring.** The YubiKey USB-C receptacles are mechanical
   envelopes only. No cable harness or PCB routing is modeled.
 - **No physical validation.** Wrist comfort, switch feel, and hardware
